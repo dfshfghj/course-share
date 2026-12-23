@@ -1,5 +1,5 @@
 import { Image, List, signal, Text, View } from "nsh";
-import { Button, Tree, type TreeItem } from "nsh/base";
+import { Button, DataTable, Tree, type DataTableColumn, type TreeItem } from "nsh/base";
 import chevronIcon from "../assets/icons/chevron-right.svg";
 import settingsIcon from "../assets/icons/settings.svg";
 import type { Course, Replay } from "./api";
@@ -98,95 +98,109 @@ function downloadState(replay: Replay): {
 }
 
 // ── Desktop table ─────────────────────────────────────────────────────────
+const replayColumns: DataTableColumn[] = [
+  { key: "title", title: "标题", width: 240, minWidth: 160, maxWidth: 1000, grow: 1 },
+  { key: "time", title: "时间", width: 170, minWidth: 120, maxWidth: 600 },
+  { key: "room", title: "教室", width: 220, minWidth: 120, maxWidth: 800 },
+  {
+    key: "actions",
+    title: "操作",
+    width: 200,
+    minWidth: 180,
+    maxWidth: 600,
+    align: "center",
+    selectable: false,
+  },
+];
+
+const tableClasses = {
+  root: "rounded-md bg-white dark:bg-slate-900",
+  header: "border-b border-slate-200 dark:border-slate-800",
+  headerCell: "px-2",
+  row: "bg-white dark:bg-slate-900",
+  rowOdd: "bg-slate-50 dark:bg-slate-800/50",
+  rowHover: "bg-slate-200 dark:bg-slate-800",
+  cell: "px-2 text-slate-900 dark:text-slate-200",
+  resizeHandle: "bg-slate-300 dark:bg-slate-600",
+  empty: "py-6",
+};
+
 function ReplayTable(props: { rows: () => Replay[]; emptyText?: string; loading?: () => boolean }) {
+  const data = () =>
+    props.rows().map((replay) => ({
+      title: replayTitle(replay),
+      time: replayTime(replay),
+      room: replayRoom(replay),
+      actions: "",
+    }));
+  const empty = () =>
+    props.loading?.() ? (
+      <View />
+    ) : (
+      <Text class="text-sm text-red-600 dark:text-red-400">
+        {props.emptyText ?? "没有解析到回放。"}
+      </Text>
+    );
+  const tableHeight = () => {
+    const count = props.rows().length;
+    return 42 + (count > 0 ? count * 48 : 96);
+  };
   return (
     <View class="flex-1 min-h-0 mx-2 pt-4">
-      <View class="flex-1 min-h-0 overflow-hidden rounded-md bg-white dark:bg-slate-900">
-        <View class="h-[42px] flex-none flex-row items-center border-b border-slate-200 dark:border-slate-800">
-          <View class="flex-1 min-w-[160px] items-center justify-center px-2">
-            <Text class="text-[15px] font-medium text-slate-900 dark:text-slate-200">标题</Text>
-          </View>
-          <View class="w-[210px] flex-none items-center justify-center px-2">
-            <Text class="text-[15px] font-medium text-slate-900 dark:text-slate-200">时间</Text>
-          </View>
-          <View class="w-[220px] flex-none items-center justify-center px-2">
-            <Text class="text-[15px] font-medium text-slate-900 dark:text-slate-200">教室</Text>
-          </View>
-          <View class="w-[210px] flex-none items-center justify-center px-2">
-            <Text class="text-[15px] font-medium text-slate-900 dark:text-slate-200">操作</Text>
-          </View>
-        </View>
-        <If
-          when={props.rows().length > 0}
-          else={
-            <If when={!props.loading?.()}>
-              <View class="flex-1 items-center justify-center p-6">
-                <Text class="text-sm text-red-600 dark:text-red-400">
-                  {props.emptyText ?? "没有解析到回放。"}
-                </Text>
-              </View>
-            </If>
-          }
-        >
-          <List
-            each={props.rows()}
-            keyExtractor={(item: Replay) => replayIdentity(item)}
-            estimatedItemSize={48}
-            style={{ flex: 1 }}
-          >
-            {(item, index) => {
-              const replay = item();
+      <View
+        class="overflow-hidden rounded-md bg-white dark:bg-slate-900"
+        style={{ height: tableHeight(), maxHeight: "100%", flexShrink: 1 }}
+      >
+        <DataTable
+          columns={replayColumns}
+          data={data()}
+          rowHeight={48}
+          headerHeight={42}
+          stripe
+          resizableColumns
+          movableColumns={false}
+          rowSelectable={false}
+          columnSelectable={false}
+          rowHeader={false}
+          scrollbar
+          accessibilityLabel="回放列表"
+          empty={empty()}
+          class="flex-1 min-h-0"
+          classes={tableClasses}
+          renderHeaderCell={(header) => (
+            <Text class="w-full text-center text-[15px] font-medium text-slate-900 dark:text-slate-200">
+              {header.title}
+            </Text>
+          )}
+          renderCell={(cell) => {
+            if (cell.key === "actions") {
+              const replay = props.rows()[cell.row];
+              if (!replay) return <View />;
               const state = downloadState(replay);
               return (
-                <View
-                  class={
-                    index() % 2 === 1
-                      ? "h-12 w-full flex-row items-center bg-slate-50 hover:bg-slate-200 dark:bg-slate-800/50 dark:hover:bg-slate-800"
-                      : "h-12 w-full flex-row items-center bg-white hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800"
-                  }
-                >
-                  <View class="flex-1 min-w-0 h-full justify-center px-2">
-                    <Text
-                      class="text-base text-slate-900 dark:text-slate-200"
-                      style={{ numberOfLines: 1 }}
-                    >
-                      {replayTitle(replay)}
-                    </Text>
-                  </View>
-                  <View class="w-[210px] flex-none h-full justify-center px-2">
-                    <Text
-                      class="text-sm text-slate-500 dark:text-slate-400"
-                      style={{ numberOfLines: 1 }}
-                    >
-                      {replayTime(replay)}
-                    </Text>
-                  </View>
-                  <View class="w-[220px] flex-none h-full justify-center px-2">
-                    <Text
-                      class="text-sm text-slate-500 dark:text-slate-400"
-                      style={{ numberOfLines: 1 }}
-                    >
-                      {replayRoom(replay)}
-                    </Text>
-                  </View>
-                  <View class="w-[210px] flex-none h-full flex-row items-center justify-center gap-2 px-2">
-                    <SmallButton
-                      label="预览"
-                      tone="ghost"
-                      onPress={() => void previewReplay(replay)}
-                    />
-                    <SmallButton
-                      label={state.label}
-                      tone={state.tone}
-                      disabled={state.disabled}
-                      onPress={() => void enqueueReplays([replay])}
-                    />
-                  </View>
+                <View class="h-full flex-row items-center justify-center gap-2">
+                  <SmallButton
+                    label="预览"
+                    tone="ghost"
+                    onPress={() => void previewReplay(replay)}
+                  />
+                  <SmallButton
+                    label={state.label}
+                    tone={state.tone}
+                    disabled={state.disabled}
+                    onPress={() => void enqueueReplays([replay])}
+                  />
                 </View>
               );
-            }}
-          </List>
-        </If>
+            }
+            if (cell.key === "title") {
+              return (
+                <Text class="text-base text-slate-900 dark:text-slate-200">{cell.text}</Text>
+              );
+            }
+            return <Text class="text-sm text-slate-500 dark:text-slate-400">{cell.text}</Text>;
+          }}
+        />
       </View>
     </View>
   );

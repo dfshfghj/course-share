@@ -1,5 +1,5 @@
 import { Clipboard, Image, List, signal, Text, View, windowSize, type ListRef } from "nsh";
-import { Button, Input, Select, type SelectEntry } from "nsh/base";
+import { Button, DataTable, Input, Select, type DataTableColumn, type SelectEntry } from "nsh/base";
 import arrowUpIcon from "../assets/icons/arrow-up.svg";
 import chevronIcon from "../assets/icons/chevron-right.svg";
 import type { CourseGroup, Share } from "./api";
@@ -161,46 +161,100 @@ function PlazaCard(props: { course: CourseGroup }) {
   );
 }
 
+const plazaReplayColumns: DataTableColumn[] = [
+  { key: "title", title: "标题", width: 240, minWidth: 160, maxWidth: 1000, grow: 1 },
+  { key: "time", title: "时间", width: 160, minWidth: 120, maxWidth: 600 },
+  { key: "room", title: "教室", width: 180, minWidth: 120, maxWidth: 800 },
+  {
+    key: "downloads",
+    title: "下载",
+    width: 70,
+    minWidth: 60,
+    maxWidth: 200,
+    align: "center",
+    selectable: false,
+  },
+  {
+    key: "actions",
+    title: "操作",
+    width: 230,
+    minWidth: 200,
+    maxWidth: 700,
+    align: "center",
+    selectable: false,
+  },
+];
+
+const plazaTableClasses = {
+  root: "rounded-md bg-white dark:bg-slate-900",
+  header: "border-b border-slate-200 dark:border-slate-800",
+  headerCell: "px-2",
+  row: "bg-white dark:bg-slate-900",
+  rowOdd: "bg-slate-50 dark:bg-slate-800/50",
+  rowHover: "bg-slate-200 dark:bg-slate-800",
+  cell: "px-2 text-slate-900 dark:text-slate-200",
+  resizeHandle: "bg-slate-300 dark:bg-slate-600",
+  empty: "py-6",
+};
+
 function PlazaTable() {
   const rows = () => plazaShares();
+  const data = () =>
+    rows().map((share) => ({
+      title: share.replay_title || share.guid || "未命名回放",
+      time: share.record_time.trim() || share.record_date.trim() || "—",
+      room: share.room.trim() || "—",
+      downloads: String(share.downloads),
+      actions: "",
+    }));
+  const empty = () =>
+    plazaDetailLoading() ? (
+      <LoadingLine label="正在加载回放…" />
+    ) : (
+      <Text class={`text-sm ${C.muted}`}>该课程暂时没有可下载的回放。</Text>
+    );
+  const tableHeight = () => {
+    const count = rows().length;
+    return 42 + (count > 0 ? count * 48 : 96);
+  };
   return (
-    <View class="flex-1 min-h-0 mx-2 pt-4">
-      <View class="flex-1 min-h-0 overflow-hidden rounded-md bg-white dark:bg-slate-900">
-        <View class="h-[42px] flex-none flex-row items-center border-b border-slate-200 dark:border-slate-800">
-          <View class="flex-1 min-w-[160px] items-center justify-center px-2">
-            <Text class="text-[15px] font-medium text-slate-900 dark:text-slate-200">标题</Text>
-          </View>
-          <View class="w-[210px] flex-none items-center justify-center px-2">
-            <Text class="text-[15px] font-medium text-slate-900 dark:text-slate-200">时间</Text>
-          </View>
-          <View class="w-[220px] flex-none items-center justify-center px-2">
-            <Text class="text-[15px] font-medium text-slate-900 dark:text-slate-200">教室</Text>
-          </View>
-          <View class="w-[360px] flex-none items-center justify-center px-2">
-            <Text class="text-[15px] font-medium text-slate-900 dark:text-slate-200">操作</Text>
-          </View>
-        </View>
-        <If
-          when={rows().length > 0}
-          else={
-            <If
-              when={!plazaDetailLoading()}
-              else={<LoadingLine label="正在加载回放…" />}
-            >
-              <View class="h-11 items-center justify-center">
-                <Text class={`text-sm ${C.muted}`}>该课程暂时没有可下载的回放。</Text>
-              </View>
-            </If>
-          }
-        >
-          <List
-            each={rows()}
-            keyExtractor={(item: Share) => item.id || item.guid}
-            estimatedItemSize={48}
-            style={{ flex: 1 }}
-          >
-            {(item, index) => {
-              const share = item();
+    <View class="flex-1 min-h-0 flex-col mx-2 pt-4">
+      <View
+        class="overflow-hidden rounded-md bg-white dark:bg-slate-900"
+        style={{ height: tableHeight(), maxHeight: "100%", flexShrink: 1 }}
+      >
+        <DataTable
+          columns={plazaReplayColumns}
+          data={data()}
+          rowHeight={48}
+          headerHeight={42}
+          stripe
+          resizableColumns
+          movableColumns={false}
+          rowSelectable={false}
+          columnSelectable={false}
+          rowHeader={false}
+          scrollbar
+          accessibilityLabel="广场回放列表"
+          empty={empty()}
+          class="flex-1 min-h-0"
+          classes={plazaTableClasses}
+          renderHeaderCell={(header) => (
+            <Text class="w-full text-center text-[15px] font-medium text-slate-900 dark:text-slate-200">
+              {header.title}
+            </Text>
+          )}
+          renderCell={(cell) => {
+            if (cell.key === "downloads") {
+              return (
+                <Text class="w-full text-center text-sm text-slate-500 dark:text-slate-400">
+                  {cell.text}
+                </Text>
+              );
+            }
+            if (cell.key === "actions") {
+              const share = rows()[cell.row];
+              if (!share) return <View />;
               const copyLink = () => {
                 if (!share.m3u8_url) {
                   showToast("这条分享没有媒体地址", "error");
@@ -210,65 +264,36 @@ function PlazaTable() {
                   .then(() => showToast("已复制到剪贴板", "success"))
                   .catch(() => showToast("复制失败", "error"));
               };
-              const time = share.record_time.trim() || share.record_date.trim() || "—";
-              const room = share.room.trim() || "—";
               return (
-                <View
-                  class={
-                    index() % 2 === 1
-                      ? "h-12 w-full flex-row items-center bg-slate-50 hover:bg-slate-200 dark:bg-slate-800/50 dark:hover:bg-slate-800"
-                      : "h-12 w-full flex-row items-center bg-white hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800"
-                  }
-                >
-                  <View class="flex-1 min-w-0 h-full justify-center px-2">
-                    <Text
-                      class="text-base text-slate-900 dark:text-slate-200"
-                      style={{ numberOfLines: 1 }}
-                    >
-                      {share.replay_title || share.guid || "未命名回放"}
-                    </Text>
-                  </View>
-                  <View class="w-[210px] flex-none h-full justify-center px-2">
-                    <Text
-                      class="text-sm text-slate-500 dark:text-slate-400"
-                      style={{ numberOfLines: 1 }}
-                    >
-                      {time}
-                    </Text>
-                  </View>
-                  <View class="w-[220px] flex-none h-full justify-center px-2">
-                    <Text
-                      class="text-sm text-slate-500 dark:text-slate-400"
-                      style={{ numberOfLines: 1 }}
-                    >
-                      {room}
-                    </Text>
-                  </View>
-                  <View class="w-[360px] flex-none h-full flex-row items-center justify-center gap-2 px-2">
-                    <Text class={`text-sm ${C.muted}`}>{`下载 ${share.downloads}`}</Text>
-                    <SmallButton
-                      label="预览"
-                      tone="ghost"
-                      onPress={() => void previewShare(share)}
-                    />
-                    <SmallButton
-                      label="下载"
-                      tone="secondary"
-                      disabled={!share.m3u8_url}
-                      onPress={() => downloadShare(share)}
-                    />
-                    <SmallButton
-                      label="复制链接"
-                      tone="ghost"
-                      disabled={!share.m3u8_url}
-                      onPress={copyLink}
-                    />
-                  </View>
+                <View class="h-full flex-row items-center justify-center gap-2">
+                  <SmallButton
+                    label="预览"
+                    tone="ghost"
+                    onPress={() => void previewShare(share)}
+                  />
+                  <SmallButton
+                    label="下载"
+                    tone="secondary"
+                    disabled={!share.m3u8_url}
+                    onPress={() => downloadShare(share)}
+                  />
+                  <SmallButton
+                    label="复制链接"
+                    tone="ghost"
+                    disabled={!share.m3u8_url}
+                    onPress={copyLink}
+                  />
                 </View>
               );
-            }}
-          </List>
-        </If>
+            }
+            if (cell.key === "title") {
+              return (
+                <Text class="text-base text-slate-900 dark:text-slate-200">{cell.text}</Text>
+              );
+            }
+            return <Text class="text-sm text-slate-500 dark:text-slate-400">{cell.text}</Text>;
+          }}
+        />
       </View>
     </View>
   );
@@ -500,4 +525,6 @@ export function PlazaScreen() {
     </If>
   );
 }
+
+
 
