@@ -1,20 +1,14 @@
-#[cfg(target_os = "linux")]
-use crate::config::AppConfig;
 use crate::http::Http;
 use anyhow::{anyhow, Context, Result};
 use base64::Engine as _;
 use std::collections::HashMap;
-use std::env;
-#[cfg(target_os = "linux")]
-use std::fs;
-use std::process::{Command, Stdio};
+
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use url::Url;
 
-const HLS_JS: &str = include_str!(concat!(env!("OUT_DIR"), "/hls.min.js"));
 const SESSION_TTL: Duration = Duration::from_secs(6 * 3600);
 
 #[derive(Clone)]
@@ -34,7 +28,8 @@ struct PreviewServer {
 
 static SERVER: OnceLock<Result<PreviewServer, String>> = OnceLock::new();
 
-pub fn open(http: Http, title: String, url: String) -> Result<()> {
+/// Registers a preview session and returns the local proxy URL that plays it.
+pub fn open(http: Http, title: String, url: String) -> Result<String> {
     let parsed = Url::parse(&url).context("invalid preview URL")?;
     if parsed.scheme() != "http" && parsed.scheme() != "https" {
         return Err(anyhow!("预览地址必须是 http(s)"));
@@ -69,7 +64,7 @@ pub fn open(http: Http, title: String, url: String) -> Result<()> {
             },
         );
     }
-    open_browser(&format!("{}/preview/{id}", server.base))
+    Ok(format!("{}/preview/{id}", server.base))
 }
 
 fn server() -> Result<&'static PreviewServer> {
@@ -121,9 +116,6 @@ fn handle_request(request: Request, sessions: &Arc<Mutex<HashMap<String, Preview
     if parts.len() == 2 {
         let session = session(sessions, id)?;
         return respond_html(request, &render_player(id, &session));
-    }
-    if parts.len() == 3 && parts[2] == "hls.min.js" {
-        return respond_javascript(request);
     }
     if parts.len() == 3 && parts[2] == "fetch" {
         let session = session(sessions, id)?;
@@ -264,7 +256,6 @@ fn render_player(id: &str, session: &PreviewSession) -> String {
         .replace("__TITLE__", &title)
         .replace("__SRC__", &src)
         .replace("__HLS__", if session.is_hls { "true" } else { "false" })
-        .replace("__JS__", &format!("/preview/{id}/hls.min.js"))
 }
 
 fn allowed_media_url(remote: &Url, session_url: &str) -> bool {
@@ -288,15 +279,6 @@ fn respond_html(request: Request, body: &str) -> Result<()> {
         .with_status_code(StatusCode(200))
         .with_header(header("Content-Type", "text/html; charset=utf-8"))
         .with_header(header("Cache-Control", "no-store"));
-    request.respond(response).ok();
-    Ok(())
-}
-
-fn respond_javascript(request: Request) -> Result<()> {
-    let response = Response::from_string(HLS_JS)
-        .with_status_code(StatusCode(200))
-        .with_header(header("Content-Type", "application/javascript; charset=utf-8"))
-        .with_header(header("Cache-Control", "public, max-age=86400"));
     request.respond(response).ok();
     Ok(())
 }
@@ -331,102 +313,6 @@ fn html_escape(value: &str) -> String {
         .replace('"', "&quot;")
 }
 
-pub(crate) fn open_browser(url: &str) -> Result<()> {
-    #[cfg(target_os = "linux")]
-    {
-        // A default Firefox often refuses to start when another
-        // non-responding instance owns its profile. Prefer Chromium with an
-        // isolated profile; fall back to Firefox with its own profile.
-        for browser in [
-            "google-chrome",
-            "google-chrome-stable",
-            "chromium",
-            "chromium-browser",
-        ] {
-            if command_exists(browser) {
-                let profile = AppConfig::data_dir().join("preview-chrome");
-                let _ = fs::create_dir_all(&profile);
-                let mut command = Command::new(browser);
-                command
-                    .arg(format!("--user-data-dir={}", profile.display()))
-                    .arg("--no-first-run")
-                    .arg("--no-default-browser-check")
-                    .arg("--new-window")
-                    .arg(url);
-                return spawn_browser(command);
-            }
-        }
-        if command_exists("firefox") {
-            let profile = AppConfig::data_dir().join("preview-firefox");
-            let _ = fs::create_dir_all(&profile);
-            let mut command = Command::new("firefox");
-            command
-                .arg("--no-remote")
-                .arg("--new-instance")
-                .arg("--profile")
-                .arg(&profile)
-                .arg(url);
-            return spawn_browser(command);
-        }
-        let mut command = Command::new("xdg-open");
-        command.arg(url);
-        return spawn_browser(command);
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let mut command = Command::new("open");
-        command.arg(url);
-        return spawn_browser(command);
-    }
-
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-        // cmd.exe/`start` and other console hosts flash a terminal window.
-        // rundll32 is a GUI process and hands the URL to the default browser
-        // through the shell URL handler without creating a console.
-        let mut command = Command::new("rundll32.exe");
-        command
-            .args(["url.dll,FileProtocolHandler", url])
-            .creation_flags(CREATE_NO_WINDOW);
-        return spawn_browser(command);
-    }
-
-    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-    {
-        let mut command = Command::new("xdg-open");
-        command.arg(url);
-        spawn_browser(command)
-    }
-}
-
-fn spawn_browser(mut command: Command) -> Result<()> {
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .context("打开系统浏览器失败")?;
-    Ok(())
-}
-
-#[cfg(not(windows))]
-fn command_exists(name: &str) -> bool {
-    env::var_os("PATH")
-        .map(|paths| {
-            env::split_paths(&paths).any(|dir| {
-                dir.join(name)
-                    .metadata()
-                    .map(|metadata| metadata.is_file())
-                    .unwrap_or(false)
-            })
-        })
-        .unwrap_or(false)
-}
-
 const PLAYER_HTML: &str = r#"<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -448,7 +334,7 @@ const PLAYER_HTML: &str = r#"<!doctype html>
   <video id="video" controls autoplay playsinline></video>
   <div id="error"></div>
 </main>
-<script src="__JS__"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.light.min.js"></script>
 <script>
 const video = document.getElementById('video');
 const errorBox = document.getElementById('error');
@@ -587,7 +473,7 @@ mod tests {
             .text()
             .unwrap();
         assert!(html.contains(&format!("/preview/{id}/fetch?u=")));
-        assert!(html.contains("hls.min.js"));
+        assert!(html.contains("hls.js"));
 
         let encode = |url: &str| {
             base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(url.as_bytes())

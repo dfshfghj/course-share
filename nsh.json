@@ -1,0 +1,17 @@
+{
+  "name": "Course Share",
+  "id": "com.dfshfghj.courseshare",
+  "version": "0.3.1",
+  "build": 1,
+  "window": {
+    "title": "Course Share",
+    "titleBar": { "style": "hidden", "height": 44 },
+    "defaultSize": { "width": 1400, "height": 900 },
+    "minSize": { "width": 900, "height": 600 }
+  },
+  "dependencies": {
+    "course-share": {
+      "path": "ext/course-share"
+    }
+  }
+}

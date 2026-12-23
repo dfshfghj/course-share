@@ -921,7 +921,8 @@ mod hls_tests {
         )
         .unwrap();
         fs::set_permissions(&fake_ffmpeg, fs::Permissions::from_mode(0o755)).unwrap();
-        std::env::set_var("TEST_FFMPEG_DUMP", &dump);
+        // SAFETY: single-threaded unit test process before spawning helpers.
+        unsafe { std::env::set_var("TEST_FFMPEG_DUMP", &dump) };
 
         let http = Http::new(root.join("cookies.json")).unwrap();
         let (tx, _rx) = std::sync::mpsc::channel();

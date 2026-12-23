@@ -31,6 +31,7 @@ pub fn locate(configured: &str) -> LocatedFfmpeg {
 
     for path in bundled_candidates() {
         if path.is_file() {
+            let path = std::fs::canonicalize(&path).unwrap_or(path);
             return LocatedFfmpeg {
                 path,
                 source: "内置",
@@ -72,9 +73,10 @@ fn bundled_candidates() -> Vec<PathBuf> {
     }
     candidates.push(
         Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
             .join("vendor")
             .join("ffmpeg-minimal")
-            .join(env!("COURSE_SHARE_TARGET"))
+            .join(vendor_target())
             .join("bin")
             .join(exe_name()),
     );
@@ -104,4 +106,25 @@ fn is_executable(path: &Path) -> bool {
     {
         true
     }
+}
+
+fn vendor_target() -> &'static str {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    { "x86_64-unknown-linux-gnu" }
+    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+    { "aarch64-unknown-linux-gnu" }
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    { "aarch64-apple-darwin" }
+    #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+    { "x86_64-apple-darwin" }
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    { "x86_64-pc-windows-msvc" }
+    #[cfg(not(any(
+        all(target_os = "linux", target_arch = "x86_64"),
+        all(target_os = "linux", target_arch = "aarch64"),
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(target_os = "macos", target_arch = "x86_64"),
+        all(target_os = "windows", target_arch = "x86_64")
+    )))]
+    { "unknown" }
 }

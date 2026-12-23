@@ -3,3 +3,6 @@
 *.log
 /vendor/ffmpeg-minimal/
 /dist/
+__pycache__/
+/assets/hls.min.js
+.nsh/

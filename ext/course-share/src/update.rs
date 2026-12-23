@@ -1,77 +1,25 @@
-#![cfg_attr(debug_assertions, allow(dead_code))]
-
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::time::Duration;
 
 const RELEASES_API: &str =
     "https://api.github.com/repos/dfshfghj/course-share/releases/latest";
+const RELEASES_PAGE: &str = "https://github.com/dfshfghj/course-share/releases/latest";
 
-#[derive(Clone, Debug)]
-pub(crate) struct UpdateInfo {
-    pub(crate) version: String,
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct UpdateInfo {
+    pub version: String,
+    pub url: String,
 }
 
 #[derive(Debug, Deserialize)]
 struct Release {
     tag_name: String,
+    #[serde(default)]
+    html_url: String,
 }
 
-pub(crate) fn perform_update() -> Result<String> {
-    let status = self_update::backends::github::Update::configure()
-        .repo_owner("dfshfghj")
-        .repo_name("course-share")
-        .bin_name("course-share")
-        .bin_path_in_archive("course-share-{{ target }}/{{ bin }}")
-        .target(target_name())
-        .current_version(env!("CARGO_PKG_VERSION"))
-        .no_confirm(true)
-        .show_output(false)
-        .show_download_progress(false)
-        .build()
-        .context("configure self update")?
-        .update()
-        .context("download or install update")?;
-    if !status.is_updated() {
-        return Err(anyhow::anyhow!("没有可安装的新版本"));
-    }
-    Ok(status.version().to_string())
-}
-
-fn target_name() -> &'static str {
-    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-    {
-        "linux-x86_64"
-    }
-    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-    {
-        "linux-aarch64"
-    }
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    {
-        "macos-arm64"
-    }
-    #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
-    {
-        "macos-x86_64"
-    }
-    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-    {
-        "windows-x86_64"
-    }
-    #[cfg(not(any(
-        all(target_os = "linux", target_arch = "x86_64"),
-        all(target_os = "linux", target_arch = "aarch64"),
-        all(target_os = "macos", target_arch = "aarch64"),
-        all(target_os = "macos", target_arch = "x86_64"),
-        all(target_os = "windows", target_arch = "x86_64")
-    )))]
-    {
-        "unknown"
-    }
-}
-
-pub(crate) fn check(current: &str) -> Result<Option<UpdateInfo>> {
+pub fn check(current: &str) -> Result<Option<UpdateInfo>> {
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(10))
         .connect_timeout(Duration::from_secs(5))
@@ -92,6 +40,11 @@ pub(crate) fn check(current: &str) -> Result<Option<UpdateInfo>> {
     }
     Ok(Some(UpdateInfo {
         version: release.tag_name,
+        url: if release.html_url.is_empty() {
+            RELEASES_PAGE.to_string()
+        } else {
+            release.html_url
+        },
     }))
 }
 
@@ -105,10 +58,7 @@ fn parse_version(value: &str) -> (u64, u64, u64) {
         .strip_prefix('v')
         .or_else(|| value.strip_prefix('V'))
         .unwrap_or(value);
-    let core = value
-        .split(['-', '+'])
-        .next()
-        .unwrap_or(value);
+    let core = value.split(['-', '+']).next().unwrap_or(value);
     let mut parts = core
         .split('.')
         .map(|part| part.trim().parse::<u64>().unwrap_or(0));

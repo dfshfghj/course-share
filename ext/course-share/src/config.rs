@@ -27,6 +27,7 @@ fn default_backend() -> String {
 fn default_download_dir() -> String {
     dirs::download_dir()
         .or_else(|| dirs::home_dir())
+        .or_else(nsh_core::data_dir)
         .unwrap_or_else(|| PathBuf::from("."))
         .join("CourseShare")
         .to_string_lossy()
@@ -60,12 +61,20 @@ impl Default for AppConfig {
 
 impl AppConfig {
     pub fn config_dir() -> PathBuf {
+        #[cfg(any(target_os = "ios", target_os = "android"))]
+        if let Some(dir) = nsh_core::data_dir() {
+            return dir.join("config");
+        }
         dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("course-share")
     }
 
     pub fn data_dir() -> PathBuf {
+        #[cfg(any(target_os = "ios", target_os = "android"))]
+        if let Some(dir) = nsh_core::data_dir() {
+            return dir;
+        }
         dirs::data_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("course-share")
