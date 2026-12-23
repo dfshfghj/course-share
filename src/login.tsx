@@ -32,7 +32,7 @@ export function VerificationPanel() {
 
   return (
     <View class="gap-4">
-      <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">需要二次验证</Text>
+      <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">需要二次验证</Text>
       <Text class={`text-sm ${C.muted}`}>{`${label()}：${message()}`}</Text>
       <If when={kind() === "sms"}>
         <View class="flex-row">
@@ -51,7 +51,7 @@ export function VerificationPanel() {
         >
           {(src) => (
             <View class="flex-row items-center gap-3">
-              <View class="overflow-hidden rounded-md border border-slate-200 dark:border-slate-800 bg-white p-1">
+              <View class="overflow-hidden rounded-md border border-stone-200 dark:border-stone-800 bg-white p-1">
                 <Image src={src()} style={{ width: 160, height: 48 }} />
               </View>
               <GhostButton label="刷新验证码" onPress={() => void refreshCaptcha()} />
@@ -91,7 +91,7 @@ export function LoginScreen() {
   };
 
   return (
-    <View class="flex-1 items-center justify-center bg-slate-100 dark:bg-slate-950 p-4">
+    <View class="flex-1 items-center justify-center bg-stone-100 dark:bg-stone-950 p-4">
       <View
         class={`w-full max-w-[520px] gap-4 rounded-md border p-6 ${C.border} ${C.panel}`}
       >
@@ -99,7 +99,7 @@ export function LoginScreen() {
           when={challenge() && !signedIn()}
           else={
             <View class="gap-4">
-              <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">登录教学网</Text>
+              <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">登录教学网</Text>
               <Text class={`text-sm ${C.muted}`}>
                 使用 IAAA 账号登录后读取个人课程与回放；不会保存密码。
               </Text>

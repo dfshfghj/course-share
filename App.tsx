@@ -75,14 +75,14 @@ function MobileTab(props: { value: Tab; label: string; mark: string; badge?: num
         <Text
           class={
             active()
-              ? "text-base text-blue-600 dark:text-blue-400"
-              : "text-base text-slate-500 dark:text-slate-400"
+              ? "text-base text-red-700 dark:text-red-400"
+              : "text-base text-stone-500 dark:text-stone-400"
           }
         >
           {props.mark}
         </Text>
         <If when={(props.badge ?? 0) > 0}>
-          <View class="rounded-full bg-blue-600 px-1.5">
+          <View class="rounded-full bg-red-700 px-1.5">
             <Text class="text-[10px] font-semibold text-white">{String(props.badge ?? 0)}</Text>
           </View>
         </If>
@@ -90,8 +90,8 @@ function MobileTab(props: { value: Tab; label: string; mark: string; badge?: num
       <Text
         class={
           active()
-            ? "text-[11px] font-semibold text-blue-600 dark:text-blue-400"
-            : "text-[11px] font-medium text-slate-500 dark:text-slate-400"
+            ? "text-[11px] font-semibold text-red-700 dark:text-red-400"
+            : "text-[11px] font-medium text-stone-500 dark:text-stone-400"
         }
       >
         {props.label}
@@ -112,7 +112,7 @@ function TitleRow() {
           onPress={goBack}
           class={`${C.btnGhost} h-7 w-7 px-0`}
         >
-          <Image src={arrowLeftIcon} class="size-4 tint-slate-600 dark:tint-slate-300" />
+          <Image src={arrowLeftIcon} class="size-4 tint-stone-600 dark:tint-stone-300" />
         </Button>
         <Button
           testID="nav-forward"
@@ -120,9 +120,9 @@ function TitleRow() {
           onPress={goForward}
           class={`${C.btnGhost} h-7 w-7 px-0`}
         >
-          <Image src={arrowRightIcon} class="size-4 tint-slate-600 dark:tint-slate-300" />
+          <Image src={arrowRightIcon} class="size-4 tint-stone-600 dark:tint-stone-300" />
         </Button>
-        <Text class="pl-2 text-sm font-semibold text-slate-900 dark:text-slate-200">
+        <Text class="pl-2 text-sm font-semibold text-stone-900 dark:text-stone-200">
           Course Share
         </Text>
       </View>
@@ -133,7 +133,7 @@ function TitleRow() {
 function ChallengeModal() {
   return (
     <If when={signedIn() && challenge()}>
-      <View class="absolute inset-0 z-30 items-center justify-center bg-slate-100 dark:bg-slate-950 p-4">
+      <View class="absolute inset-0 z-30 items-center justify-center bg-stone-100 dark:bg-stone-950 p-4">
         <View
           class={`w-full max-w-[520px] gap-4 rounded-md border p-6 ${C.border} ${C.panel}`}
         >
@@ -158,7 +158,7 @@ function UpdateBanner() {
         >
           <View class={`gap-2 rounded-md border p-4 shadow-xl ${C.border} ${C.panel}`}>
             <View class="flex-row items-center justify-between gap-2">
-              <Text class="font-semibold text-slate-900 dark:text-slate-200">
+              <Text class="font-semibold text-stone-900 dark:text-stone-200">
                 {`发现新版本 ${info().version}`}
               </Text>
               <GhostButton label="✕" class="h-7 px-1.5" onPress={dismissUpdate} />
@@ -195,7 +195,7 @@ function App() {
             <If when={bootError()}>
               {(error) => (
                 <View class="flex-1 items-center justify-center gap-3 p-6">
-                  <Text class="text-base font-semibold text-slate-900 dark:text-slate-200">
+                  <Text class="text-base font-semibold text-stone-900 dark:text-stone-200">
                     启动失败
                   </Text>
                   <Text class="text-center text-xs text-red-600 dark:text-red-400">
@@ -208,7 +208,7 @@ function App() {
           }
         >
           <View class="flex-1 items-center justify-center gap-2">
-            <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">Course Share</Text>
+            <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">Course Share</Text>
             <Text class={`text-sm ${C.muted}`}>正在检查登录状态…</Text>
           </View>
         </If>

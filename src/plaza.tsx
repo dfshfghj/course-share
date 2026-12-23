@@ -77,35 +77,35 @@ function FilterSelect(props: {
       placement="bottom"
       align="start"
       popupStyle={{ width: props.menuWidth ?? 260 }}
-      popupClass="rounded-xl bg-white p-1 shadow-2xl dark:bg-slate-800 max-h-150"
-      searchClass="h-8 w-full rounded-lg bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-500 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+      popupClass="rounded-xl bg-white p-1 shadow-2xl dark:bg-stone-800 max-h-150"
+      searchClass="h-8 w-full rounded-lg bg-stone-50 px-3 text-sm text-stone-900 placeholder:text-stone-500 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500"
       listClass="mt-1"
-      groupClass="px-2.5 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
-      itemClass="group h-9 flex-row items-center justify-between rounded-md px-2.5 text-sm text-slate-900 hover:bg-slate-100 focus:bg-slate-100 selected:bg-blue-100 selected:font-medium dark:text-slate-200 dark:hover:bg-slate-700 dark:focus:bg-slate-700 dark:selected:bg-blue-950/50"
+      groupClass="px-2.5 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500"
+      itemClass="group h-9 flex-row items-center justify-between rounded-md px-2.5 text-sm text-stone-900 hover:bg-stone-100 focus:bg-stone-100 selected:bg-red-100 selected:font-medium dark:text-stone-200 dark:hover:bg-stone-700 dark:focus:bg-stone-700 dark:selected:bg-red-950/50"
       trigger={
-        <View class="group h-9 flex-row items-center justify-between gap-2 rounded-lg bg-white px-3 hover:bg-slate-50 active:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 dark:active:bg-slate-700">
+        <View class="group h-9 flex-row items-center justify-between gap-2 rounded-lg bg-white px-3 hover:bg-stone-50 active:bg-stone-100 dark:bg-stone-900 dark:hover:bg-stone-800 dark:active:bg-stone-700">
           <Text
-            class="flex-1 text-sm text-slate-900 dark:text-slate-200"
+            class="flex-1 text-sm text-stone-900 dark:text-stone-200"
             style={{ numberOfLines: 1 }}
           >
             {title()}
           </Text>
           <Image
             src={chevronIcon}
-            class="size-4 rotate-90 tint-slate-500 transition-transform group-aria-expanded:-rotate-90 dark:tint-slate-400"
+            class="size-4 rotate-90 tint-stone-500 transition-transform group-aria-expanded:-rotate-90 dark:tint-stone-400"
           />
         </View>
       }
       renderItem={(item: SelectEntry) => (
         <View class="w-full flex-row items-center justify-between gap-3">
           <Text
-            class="flex-1 text-sm text-slate-900 dark:text-slate-200"
+            class="flex-1 text-sm text-stone-900 dark:text-stone-200"
             style={{ numberOfLines: 1 }}
           >
             {item.title}
           </Text>
           <If when={item.value !== item.title && !item.value.startsWith("__all")}>
-            <Text class="text-xs text-slate-400 dark:text-slate-500">{item.value}</Text>
+            <Text class="text-xs text-stone-400 dark:text-stone-500">{item.value}</Text>
           </If>
         </View>
       )}
@@ -135,7 +135,7 @@ function PlazaCard(props: { course: CourseGroup }) {
   const open = () => void openPlazaCourse(props.course);
 
   return (
-    <View class="w-full max-w-[300px] h-[144px] flex-none flex-col gap-1 rounded-md border border-slate-200 hover:border-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-400 bg-white p-4">
+    <View class="w-full max-w-[300px] h-[144px] flex-none flex-col gap-1 rounded-md border border-stone-200 hover:border-red-700 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-red-400 bg-white p-4">
       <View class="flex-none flex-row items-center justify-between gap-2">
         <View
           testID={`plaza-open-${props.course.course_id}`}
@@ -143,7 +143,7 @@ function PlazaCard(props: { course: CourseGroup }) {
           onPress={open}
         >
           <Text
-            class="text-base font-semibold text-slate-900 dark:text-slate-200"
+            class="text-base font-semibold text-stone-900 dark:text-stone-200"
             style={{ numberOfLines: 1 }}
           >
             {props.course.course_name}
@@ -199,14 +199,14 @@ const plazaReplayColumns: DataTableColumn[] = [
 ];
 
 const plazaTableClasses = {
-  root: "rounded-md bg-white dark:bg-slate-900",
-  header: "border-b border-slate-200 dark:border-slate-800",
+  root: "rounded-md bg-white dark:bg-stone-900",
+  header: "border-b border-stone-200 dark:border-stone-800",
   headerCell: "px-2",
-  row: "bg-white dark:bg-slate-900",
-  rowOdd: "bg-slate-50 dark:bg-slate-800/50",
-  rowHover: "bg-slate-200 dark:bg-slate-800",
-  cell: "px-2 text-slate-900 dark:text-slate-200",
-  resizeHandle: "bg-slate-300 dark:bg-slate-600",
+  row: "bg-white dark:bg-stone-900",
+  rowOdd: "bg-stone-50 dark:bg-stone-800/50",
+  rowHover: "bg-stone-200 dark:bg-stone-800",
+  cell: "px-2 text-stone-900 dark:text-stone-200",
+  resizeHandle: "bg-stone-300 dark:bg-stone-600",
   empty: "py-6",
 };
 
@@ -233,7 +233,7 @@ function PlazaTable() {
   return (
     <View class="flex-1 min-h-0 flex-col mx-2 pt-4">
       <View
-        class="overflow-hidden rounded-md bg-white dark:bg-slate-900"
+        class="overflow-hidden rounded-md bg-white dark:bg-stone-900"
         style={{ height: tableHeight(), maxHeight: "100%", flexShrink: 1 }}
       >
         <DataTable
@@ -253,14 +253,14 @@ function PlazaTable() {
           class="flex-1 min-h-0"
           classes={plazaTableClasses}
           renderHeaderCell={(header) => (
-            <Text class="w-full text-center text-[15px] font-medium text-slate-900 dark:text-slate-200">
+            <Text class="w-full text-center text-[15px] font-medium text-stone-900 dark:text-stone-200">
               {header.title}
             </Text>
           )}
           renderCell={(cell) => {
             if (cell.key === "downloads") {
               return (
-                <Text class="w-full text-center text-sm text-slate-500 dark:text-slate-400">
+                <Text class="w-full text-center text-sm text-stone-500 dark:text-stone-400">
                   {cell.text}
                 </Text>
               );
@@ -301,10 +301,10 @@ function PlazaTable() {
             }
             if (cell.key === "title") {
               return (
-                <Text class="text-base text-slate-900 dark:text-slate-200">{cell.text}</Text>
+                <Text class="text-base text-stone-900 dark:text-stone-200">{cell.text}</Text>
               );
             }
-            return <Text class="text-sm text-slate-500 dark:text-slate-400">{cell.text}</Text>;
+            return <Text class="text-sm text-stone-500 dark:text-stone-400">{cell.text}</Text>;
           }}
         />
       </View>
@@ -337,7 +337,7 @@ function PlazaDetail() {
             <If when={windowSize().width < 820}>
               <SmallButton label="‹ 广场" onPress={closePlazaCourse} />
             </If>
-            <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">
+            <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">
               {group()?.course_name ?? ""}
             </Text>
             <Text class={`text-sm ${C.muted}`}>{`${group()?.count ?? 0} 条回放`}</Text>
@@ -413,7 +413,7 @@ function PlazaCoursesTable() {
     <View class="relative flex-1 min-h-0 flex-col">
       <View class="flex-1 min-h-0 flex-col mx-2 pt-4">
         <View
-          class="overflow-hidden rounded-md bg-white dark:bg-slate-900"
+          class="overflow-hidden rounded-md bg-white dark:bg-stone-900"
           style={{ height: tableHeight(), maxHeight: "100%", flexShrink: 1 }}
         >
           <DataTable
@@ -451,7 +451,7 @@ function PlazaCoursesTable() {
               if (course) void openPlazaCourse(course);
             }}
             renderHeaderCell={(header) => (
-              <Text class="w-full text-center text-[15px] font-medium text-slate-900 dark:text-slate-200">
+              <Text class="w-full text-center text-[15px] font-medium text-stone-900 dark:text-stone-200">
                 {header.title}
               </Text>
             )}
@@ -471,17 +471,17 @@ function PlazaCoursesTable() {
               }
               if (cell.key === "title") {
                 return (
-                  <Text class="text-base text-slate-900 dark:text-slate-200">{cell.text}</Text>
+                  <Text class="text-base text-stone-900 dark:text-stone-200">{cell.text}</Text>
                 );
               }
               if (cell.key === "credits" || cell.key === "count") {
                 return (
-                  <Text class="w-full text-center text-sm text-slate-500 dark:text-slate-400">
+                  <Text class="w-full text-center text-sm text-stone-500 dark:text-stone-400">
                     {cell.text}
                   </Text>
                 );
               }
-              return <Text class="text-sm text-slate-500 dark:text-slate-400">{cell.text}</Text>;
+              return <Text class="text-sm text-stone-500 dark:text-stone-400">{cell.text}</Text>;
             }}
           />
         </View>
@@ -492,9 +492,9 @@ function PlazaCoursesTable() {
             testID="plaza-back-to-top"
             accessibilityLabel="回到顶部"
             onPress={() => tableRef?.scrollToRow(0, true)}
-            class="h-10 w-10 items-center justify-center rounded-full bg-blue-600 shadow-lg hover:bg-blue-700 active:bg-blue-700 dark:bg-blue-400 dark:hover:bg-blue-300 dark:active:bg-blue-300"
+            class="h-10 w-10 items-center justify-center rounded-full bg-red-700 shadow-lg hover:bg-red-800 active:bg-red-800 dark:bg-red-400 dark:hover:bg-red-300 dark:active:bg-red-300"
           >
-            <Image src={arrowUpIcon} class="size-5 tint-white dark:tint-slate-950" />
+            <Image src={arrowUpIcon} class="size-5 tint-white dark:tint-stone-950" />
           </Button>
         </View>
       </If>
@@ -596,11 +596,11 @@ function PlazaGrid() {
                 onChange={({ pressed }) => {
                   if (pressed) plazaViewMode.set("cards");
                 }}
-                class="group h-8 w-8 items-center justify-center rounded-md hover:bg-slate-100 active:bg-slate-200 aria-pressed:bg-blue-100 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:aria-pressed:bg-blue-950/50"
+                class="group h-8 w-8 items-center justify-center rounded-md hover:bg-stone-100 active:bg-stone-200 aria-pressed:bg-red-100 dark:hover:bg-stone-800 dark:active:bg-stone-700 dark:aria-pressed:bg-red-950/50"
               >
                 <Image
                   src={layoutGridIcon}
-                  class="size-4 tint-slate-600 dark:tint-slate-300 group-aria-pressed:tint-blue-600 dark:group-aria-pressed:tint-blue-400"
+                  class="size-4 tint-stone-600 dark:tint-stone-300 group-aria-pressed:tint-red-700 dark:group-aria-pressed:tint-red-400"
                 />
               </Toggle>
               <Toggle
@@ -610,11 +610,11 @@ function PlazaGrid() {
                 onChange={({ pressed }) => {
                   if (pressed) plazaViewMode.set("table");
                 }}
-                class="group h-8 w-8 items-center justify-center rounded-md hover:bg-slate-100 active:bg-slate-200 aria-pressed:bg-blue-100 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:aria-pressed:bg-blue-950/50"
+                class="group h-8 w-8 items-center justify-center rounded-md hover:bg-stone-100 active:bg-stone-200 aria-pressed:bg-red-100 dark:hover:bg-stone-800 dark:active:bg-stone-700 dark:aria-pressed:bg-red-950/50"
               >
                 <Image
                   src={tableIcon}
-                  class="size-4 tint-slate-600 dark:tint-slate-300 group-aria-pressed:tint-blue-600 dark:group-aria-pressed:tint-blue-400"
+                  class="size-4 tint-stone-600 dark:tint-stone-300 group-aria-pressed:tint-red-700 dark:group-aria-pressed:tint-red-400"
                 />
               </Toggle>
             </ToggleGroup>
@@ -690,9 +690,9 @@ function PlazaGrid() {
             testID="plaza-back-to-top"
             accessibilityLabel="回到顶部"
             onPress={() => listRef?.scrollToOffset({ offset: 0, animated: true })}
-            class="h-10 w-10 items-center justify-center rounded-full bg-blue-600 shadow-lg hover:bg-blue-700 active:bg-blue-700 dark:bg-blue-400 dark:hover:bg-blue-300 dark:active:bg-blue-300"
+            class="h-10 w-10 items-center justify-center rounded-full bg-red-700 shadow-lg hover:bg-red-800 active:bg-red-800 dark:bg-red-400 dark:hover:bg-red-300 dark:active:bg-red-300"
           >
-            <Image src={arrowUpIcon} class="size-5 tint-white dark:tint-slate-950" />
+            <Image src={arrowUpIcon} class="size-5 tint-white dark:tint-stone-950" />
           </Button>
         </View>
       </If>

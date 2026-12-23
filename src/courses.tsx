@@ -114,14 +114,14 @@ const replayColumns: DataTableColumn[] = [
 ];
 
 const tableClasses = {
-  root: "rounded-md bg-white dark:bg-slate-900",
-  header: "border-b border-slate-200 dark:border-slate-800",
+  root: "rounded-md bg-white dark:bg-stone-900",
+  header: "border-b border-stone-200 dark:border-stone-800",
   headerCell: "px-2",
-  row: "bg-white dark:bg-slate-900",
-  rowOdd: "bg-slate-50 dark:bg-slate-800/50",
-  rowHover: "bg-slate-200 dark:bg-slate-800",
-  cell: "px-2 text-slate-900 dark:text-slate-200",
-  resizeHandle: "bg-slate-300 dark:bg-slate-600",
+  row: "bg-white dark:bg-stone-900",
+  rowOdd: "bg-stone-50 dark:bg-stone-800/50",
+  rowHover: "bg-stone-200 dark:bg-stone-800",
+  cell: "px-2 text-stone-900 dark:text-stone-200",
+  resizeHandle: "bg-stone-300 dark:bg-stone-600",
   empty: "py-6",
 };
 
@@ -148,7 +148,7 @@ function ReplayTable(props: { rows: () => Replay[]; emptyText?: string; loading?
   return (
     <View class="flex-1 min-h-0 mx-2 pt-4">
       <View
-        class="overflow-hidden rounded-md bg-white dark:bg-slate-900"
+        class="overflow-hidden rounded-md bg-white dark:bg-stone-900"
         style={{ height: tableHeight(), maxHeight: "100%", flexShrink: 1 }}
       >
         <DataTable
@@ -168,7 +168,7 @@ function ReplayTable(props: { rows: () => Replay[]; emptyText?: string; loading?
           class="flex-1 min-h-0"
           classes={tableClasses}
           renderHeaderCell={(header) => (
-            <Text class="w-full text-center text-[15px] font-medium text-slate-900 dark:text-slate-200">
+            <Text class="w-full text-center text-[15px] font-medium text-stone-900 dark:text-stone-200">
               {header.title}
             </Text>
           )}
@@ -195,10 +195,10 @@ function ReplayTable(props: { rows: () => Replay[]; emptyText?: string; loading?
             }
             if (cell.key === "title") {
               return (
-                <Text class="text-base text-slate-900 dark:text-slate-200">{cell.text}</Text>
+                <Text class="text-base text-stone-900 dark:text-stone-200">{cell.text}</Text>
               );
             }
-            return <Text class="text-sm text-slate-500 dark:text-slate-400">{cell.text}</Text>;
+            return <Text class="text-sm text-stone-500 dark:text-stone-400">{cell.text}</Text>;
           }}
         />
       </View>
@@ -327,15 +327,15 @@ export function CoursesSidebar() {
         onPress={() => void openPlaza()}
         class={
           plazaSelected()
-            ? "h-9 mx-2 mt-2 flex-none flex-row items-center gap-2 rounded-md bg-blue-100 dark:bg-blue-950/50 px-2.5"
-            : "h-9 mx-2 mt-2 flex-none flex-row items-center gap-2 rounded-md px-2.5 hover:bg-slate-100 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800"
+            ? "h-9 mx-2 mt-2 flex-none flex-row items-center gap-2 rounded-md bg-red-100 dark:bg-red-950/50 px-2.5"
+            : "h-9 mx-2 mt-2 flex-none flex-row items-center gap-2 rounded-md px-2.5 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800"
         }
       >
         <Text
           class={
             plazaSelected()
-              ? "text-sm font-semibold text-blue-600 dark:text-blue-400"
-              : "text-sm text-slate-900 dark:text-slate-200"
+              ? "text-sm font-semibold text-red-700 dark:text-red-400"
+              : "text-sm text-stone-900 dark:text-stone-200"
           }
         >
           广场
@@ -357,7 +357,7 @@ export function CoursesSidebar() {
         accessibilityLabel="课程"
         class="flex-1 min-h-0"
         listClass="p-1"
-        itemClass="group h-8 rounded-md hover:bg-slate-100 active:bg-slate-200 selected:bg-blue-100 dark:hover:bg-slate-800 dark:active:bg-slate-800 dark:selected:bg-blue-950/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:opacity-50"
+        itemClass="group h-8 rounded-md hover:bg-stone-100 active:bg-stone-200 selected:bg-red-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 dark:selected:bg-red-950/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-700 dark:focus-visible:outline-red-400 disabled:opacity-50"
         renderItem={(entry) => {
           const isSection = entry.depth === 0;
           const paddingLeft = entry.folder ? (isSection ? 8 : 24) : 46;
@@ -369,21 +369,21 @@ export function CoursesSidebar() {
               <If when={entry.folder}>
                 <Image
                   src={chevronIcon}
-                  class="size-4 tint-slate-400 transition-transform dark:tint-slate-500 group-aria-expanded:rotate-90"
+                  class="size-4 tint-stone-400 transition-transform dark:tint-stone-500 group-aria-expanded:rotate-90"
                 />
               </If>
               <Text
                 class={
                   isSection
-                    ? "flex-1 text-[13px] font-medium text-slate-500 dark:text-slate-400"
-                    : "flex-1 text-sm text-slate-900 dark:text-slate-200 group-selected:font-semibold group-selected:text-blue-600 dark:group-selected:text-blue-400"
+                    ? "flex-1 text-[13px] font-medium text-stone-500 dark:text-stone-400"
+                    : "flex-1 text-sm text-stone-900 dark:text-stone-200 group-selected:font-semibold group-selected:text-red-700 dark:group-selected:text-red-400"
                 }
                 style={{ numberOfLines: 1 }}
               >
                 {entry.label}
               </Text>
               <If when={entry.folder}>
-                <Text class="text-[11px] text-slate-400 dark:text-slate-500">
+                <Text class="text-[11px] text-stone-400 dark:text-stone-500">
                   {countFor(entry.id)}
                 </Text>
               </If>
@@ -400,7 +400,7 @@ export function CoursesSidebar() {
             class={
               loggedIn()
                 ? "h-2 w-2 rounded-full bg-green-700 dark:bg-green-400"
-                : "h-2 w-2 rounded-full bg-slate-500 dark:bg-slate-400"
+                : "h-2 w-2 rounded-full bg-stone-500 dark:bg-stone-400"
             }
           />
           <Text class={`text-sm ${C.muted}`}>{loggedIn() ? "已登录" : "未登录"}</Text>
@@ -411,16 +411,16 @@ export function CoursesSidebar() {
           onPress={openSettings}
           class={
             settingsSelected()
-              ? "h-8 w-8 items-center justify-center rounded-md bg-blue-100 dark:bg-blue-950/50"
-              : "h-8 w-8 items-center justify-center rounded-md hover:bg-slate-100 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800"
+              ? "h-8 w-8 items-center justify-center rounded-md bg-red-100 dark:bg-red-950/50"
+              : "h-8 w-8 items-center justify-center rounded-md hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800"
           }
         >
           <Image
             src={settingsIcon}
             class={
               settingsSelected()
-                ? "size-4 tint-blue-600 dark:tint-blue-400"
-                : "size-4 tint-slate-500 dark:tint-slate-400"
+                ? "size-4 tint-red-700 dark:tint-red-400"
+                : "size-4 tint-stone-500 dark:tint-stone-400"
             }
           />
         </Button>
@@ -453,7 +453,7 @@ function FavoritePane() {
       >
         <View class="flex-row items-center gap-3">
           <View class="flex-row items-center gap-3">
-            <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">{heading()}</Text>
+            <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">{heading()}</Text>
             <If when={meta().length > 0}>
               <Text class={`text-sm ${C.muted}`}>{metaText()}</Text>
             </If>
@@ -485,7 +485,7 @@ function SelectedCoursePane(props: { course: () => Course }) {
     <View class="flex-1 h-full min-w-0 flex-col">
       <View class="h-20 flex-none flex-row items-center justify-between px-5 py-4">
         <View class="flex-col gap-1">
-          <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">
+          <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">
             {props.course().name}
           </Text>
           <If when={props.course().term.trim() !== ""}>
@@ -541,11 +541,11 @@ function MobileCourseRow(props: { name: string; meta?: string; onPress: () => vo
   return (
     <View
       onPress={props.onPress}
-      class="flex-row items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 px-3 py-2.5 active:bg-slate-100 dark:active:bg-slate-800"
+      class="flex-row items-center gap-2 rounded-lg border border-stone-200 dark:border-stone-800 bg-white hover:bg-stone-100 dark:bg-stone-900 dark:hover:bg-stone-800 px-3 py-2.5 active:bg-stone-100 dark:active:bg-stone-800"
     >
       <View class="flex-1 gap-0.5">
         <Text
-          class="text-sm font-medium text-slate-900 dark:text-slate-200"
+          class="text-sm font-medium text-stone-900 dark:text-stone-200"
           style={{ numberOfLines: 1 }}
         >
           {props.name}
@@ -556,7 +556,7 @@ function MobileCourseRow(props: { name: string; meta?: string; onPress: () => vo
           </Text>
         </If>
       </View>
-      <Text class="text-sm text-slate-400 dark:text-slate-500">›</Text>
+      <Text class="text-sm text-stone-400 dark:text-stone-500">›</Text>
     </View>
   );
 }
@@ -570,7 +570,7 @@ function MobileReplayCard(props: { replay: Replay }) {
     <View class={`gap-2 rounded-lg border p-3 ${C.border} ${C.panel}`}>
       <View class="gap-1">
         <Text
-          class="text-sm font-semibold text-slate-900 dark:text-slate-200"
+          class="text-sm font-semibold text-stone-900 dark:text-stone-200"
           style={{ numberOfLines: 2 }}
         >
           {replayTitle(props.replay)}
@@ -603,7 +603,7 @@ function MobileFavoriteDetail() {
           <SmallButton label="‹ 课程" onPress={backToCoursesList} />
           <View class="flex-1 gap-0.5">
             <Text
-              class="text-base font-semibold text-slate-900 dark:text-slate-200"
+              class="text-base font-semibold text-stone-900 dark:text-stone-200"
               style={{ numberOfLines: 1 }}
             >
               {currentFavorite()?.courseName ?? ""}
@@ -654,7 +654,7 @@ function MobileCourseDetail(props: { course: () => Course }) {
           <SmallButton label="‹ 课程" onPress={backToCoursesList} />
           <View class="flex-1 gap-0.5">
             <Text
-              class="text-base font-semibold text-slate-900 dark:text-slate-200"
+              class="text-base font-semibold text-stone-900 dark:text-stone-200"
               style={{ numberOfLines: 1 }}
             >
               {props.course().name}
@@ -709,7 +709,7 @@ function MobileCourseList() {
           empty={<EmptyState title="没有课程" />}
           header={
             <View class="flex-row items-center justify-between px-1 pb-1">
-              <Text class="text-base font-semibold text-slate-900 dark:text-slate-200">
+              <Text class="text-base font-semibold text-stone-900 dark:text-stone-200">
                 我的课程
               </Text>
               <SmallButton label="刷新" onPress={() => void loadCourses()} />
@@ -718,7 +718,7 @@ function MobileCourseList() {
           footer={
             <View class="gap-2 pt-3">
               <View class="flex-row items-center justify-between">
-                <Text class="text-sm font-semibold text-slate-900 dark:text-slate-200">关注</Text>
+                <Text class="text-sm font-semibold text-stone-900 dark:text-stone-200">关注</Text>
                 <SmallButton label="刷新" onPress={() => void loadFavorites()} />
               </View>
               <If

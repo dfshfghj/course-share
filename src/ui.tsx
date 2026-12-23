@@ -3,23 +3,23 @@ import { Button } from "nsh/base";
 import type { ToastMessage } from "./store";
 
 export const C = {
-  screen: "flex-1 bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-200",
-  panel: "bg-white dark:bg-slate-900",
-  border: "border-slate-200 dark:border-slate-800",
-  muted: "text-slate-500 dark:text-slate-400",
-  faint: "text-slate-400 dark:text-slate-500",
-  primarySoft: "bg-blue-100 dark:bg-blue-950/50",
+  screen: "flex-1 bg-stone-100 dark:bg-stone-950 text-stone-900 dark:text-stone-200",
+  panel: "bg-white dark:bg-stone-900",
+  border: "border-stone-200 dark:border-stone-800",
+  muted: "text-stone-500 dark:text-stone-400",
+  faint: "text-stone-400 dark:text-stone-500",
+  primarySoft: "bg-red-100 dark:bg-red-950/50",
   input:
-    "w-full rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-sm text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500",
+    "w-full rounded-md border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 text-sm text-stone-900 dark:text-stone-200 placeholder:text-stone-400 dark:placeholder:text-stone-500",
   btnPrimary:
-    "h-8 items-center justify-center rounded-md bg-blue-600 px-3 hover:bg-blue-700 active:bg-blue-700 disabled:opacity-40 dark:bg-blue-400 dark:hover:bg-blue-300 dark:active:bg-blue-300",
-  btnPrimaryText: "text-sm font-medium text-white dark:text-slate-950",
+    "h-8 items-center justify-center rounded-md bg-red-700 px-3 hover:bg-red-800 active:bg-red-800 disabled:opacity-40 dark:bg-red-400 dark:hover:bg-red-300 dark:active:bg-red-300",
+  btnPrimaryText: "text-sm font-medium text-white dark:text-stone-950",
   btnSecondary:
-    "h-8 items-center justify-center rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 hover:bg-slate-100 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800 disabled:opacity-40",
-  btnSecondaryText: "text-sm font-medium text-slate-900 dark:text-slate-200",
+    "h-8 items-center justify-center rounded-md border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40",
+  btnSecondaryText: "text-sm font-medium text-stone-900 dark:text-stone-200",
   btnGhost:
-    "h-8 items-center justify-center rounded-md px-2.5 hover:bg-slate-100 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800 disabled:opacity-40",
-  btnGhostText: "text-sm font-medium text-slate-900 dark:text-slate-200",
+    "h-8 items-center justify-center rounded-md px-2.5 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40",
+  btnGhostText: "text-sm font-medium text-stone-900 dark:text-stone-200",
   btnWarn:
     "h-8 items-center justify-center rounded-md bg-amber-700 px-3 hover:bg-amber-800 active:bg-amber-800 disabled:opacity-40 dark:bg-amber-300 dark:hover:bg-amber-400 dark:active:bg-amber-400",
   btnWarnText: "text-sm font-medium text-white dark:text-amber-950",
@@ -137,7 +137,7 @@ export function SmallButton(props: {
   const tone = props.tone ?? "secondary";
   const cls =
     tone === "primary"
-      ? "h-[30px] items-center justify-center rounded-md bg-blue-600 px-2.5 hover:bg-blue-700 active:bg-blue-700 disabled:opacity-40 dark:bg-blue-400 dark:hover:bg-blue-300 dark:active:bg-blue-300"
+      ? "h-[30px] items-center justify-center rounded-md bg-red-700 px-2.5 hover:bg-red-800 active:bg-red-800 disabled:opacity-40 dark:bg-red-400 dark:hover:bg-red-300 dark:active:bg-red-300"
       : tone === "success"
         ? "h-[30px] items-center justify-center rounded-md bg-green-700 px-2.5 hover:bg-green-800 disabled:opacity-40 dark:bg-green-400 dark:hover:bg-green-500"
         : tone === "warn"
@@ -145,16 +145,16 @@ export function SmallButton(props: {
           : tone === "danger"
             ? "h-[30px] items-center justify-center rounded-md bg-red-600 px-2.5 hover:bg-red-700 active:bg-red-700 disabled:opacity-40 dark:bg-red-400 dark:hover:bg-red-500"
             : tone === "ghost"
-              ? "h-[30px] items-center justify-center rounded-md px-2 hover:bg-slate-100 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800 disabled:opacity-40"
-              : "h-[30px] items-center justify-center rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 hover:bg-slate-100 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800 disabled:opacity-40";
+              ? "h-[30px] items-center justify-center rounded-md px-2 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40"
+              : "h-[30px] items-center justify-center rounded-md border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-2.5 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40";
   const text =
     tone === "secondary" || tone === "ghost"
-      ? "text-[13px] font-medium text-slate-900 dark:text-slate-200"
+      ? "text-[13px] font-medium text-stone-900 dark:text-stone-200"
       : tone === "success"
         ? "text-[13px] font-medium text-white dark:text-green-950"
         : tone === "warn"
           ? "text-[13px] font-medium text-white dark:text-amber-950"
-          : "text-[13px] font-medium text-white dark:text-slate-950";
+          : "text-[13px] font-medium text-white dark:text-stone-950";
   return (
     <Button testID={props.testID} onPress={props.onPress} disabled={props.disabled} class={cls}>
       <Text class={text}>{props.label}</Text>
@@ -166,24 +166,24 @@ export function Badge(props: { label: string; tone?: "gray" | "blue" | "green" |
   const tone = props.tone ?? "gray";
   const cls =
     tone === "blue"
-      ? "rounded-full bg-blue-100 dark:bg-blue-950/50 px-2 py-0.5"
+      ? "rounded-full bg-red-100 dark:bg-red-950/50 px-2 py-0.5"
       : tone === "green"
         ? "rounded-full bg-green-100 dark:bg-green-950 px-2 py-0.5"
         : tone === "amber"
           ? "rounded-full bg-amber-100 dark:bg-amber-950 px-2 py-0.5"
           : tone === "red"
             ? "rounded-full bg-red-100 dark:bg-red-950 px-2 py-0.5"
-            : "rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5";
+            : "rounded-full bg-stone-100 dark:bg-stone-800 px-2 py-0.5";
   const text =
     tone === "blue"
-      ? "text-[11px] font-medium text-blue-600 dark:text-blue-400"
+      ? "text-[11px] font-medium text-red-700 dark:text-red-400"
       : tone === "green"
         ? "text-[11px] font-medium text-green-700 dark:text-green-400"
         : tone === "amber"
           ? "text-[11px] font-medium text-amber-700 dark:text-amber-300"
           : tone === "red"
             ? "text-[11px] font-medium text-red-600 dark:text-red-400"
-            : "text-[11px] font-medium text-slate-500 dark:text-slate-400";
+            : "text-[11px] font-medium text-stone-500 dark:text-stone-400";
   return (
     <View class={cls}>
       <Text class={text}>{props.label}</Text>
@@ -194,7 +194,7 @@ export function Badge(props: { label: string; tone?: "gray" | "blue" | "green" |
 export function Field(props: { label: string; hint?: string; children?: JSX.Element }) {
   return (
     <View class="gap-2">
-      <Text class="text-sm text-slate-900 dark:text-slate-200">{props.label}</Text>
+      <Text class="text-sm text-stone-900 dark:text-stone-200">{props.label}</Text>
       {props.children}
       {props.hint ? <Text class={`text-sm ${C.muted}`}>{props.hint}</Text> : null}
     </View>
@@ -211,9 +211,9 @@ export function ProgressBar(props: { value: number; tone?: "blue" | "green" | "a
         ? "bg-amber-700 dark:bg-amber-300"
         : tone === "red"
           ? "bg-red-600 dark:bg-red-400"
-          : "bg-blue-600 dark:bg-blue-400";
+          : "bg-red-700 dark:bg-red-400";
   return (
-    <View class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+    <View class="h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
       <View class={`h-full rounded-full ${fill}`} style={{ width: `${clamped * 100}%` }} />
     </View>
   );
@@ -239,7 +239,7 @@ export function LoadingLine(props: { label: string }) {
 export function SectionTitle(props: { title: string; subtitle?: string }) {
   return (
     <View class="gap-1">
-      <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">{props.title}</Text>
+      <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">{props.title}</Text>
       {props.subtitle ? <Text class={`text-sm ${C.muted}`}>{props.subtitle}</Text> : null}
     </View>
   );
@@ -256,7 +256,7 @@ export function ToastView(props: { toast: ToastMessage | null }) {
                 ? "max-w-[420px] rounded-md bg-red-700 px-4 py-2.5 shadow-lg"
                 : value().kind === "success"
                   ? "max-w-[420px] rounded-md bg-green-700 px-4 py-2.5 shadow-lg"
-                  : "max-w-[420px] rounded-md bg-slate-800 px-4 py-2.5 shadow-lg"
+                  : "max-w-[420px] rounded-md bg-stone-800 px-4 py-2.5 shadow-lg"
             }
           >
             <Text class="text-center text-sm font-medium text-white">{value().text}</Text>

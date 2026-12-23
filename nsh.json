@@ -5,13 +5,54 @@
   "build": 1,
   "window": {
     "title": "Course Share",
-    "titleBar": { "style": "hidden", "height": 44 },
-    "defaultSize": { "width": 1400, "height": 900 },
-    "minSize": { "width": 900, "height": 600 }
+    "titleBar": {
+      "style": "hidden",
+      "height": 44
+    },
+    "defaultSize": {
+      "width": 1400,
+      "height": 900
+    },
+    "minSize": {
+      "width": 900,
+      "height": 600
+    }
   },
   "dependencies": {
     "course-share": {
       "path": "ext/course-share"
+    }
+  },
+  "theme": {
+    "cssVars": {
+      "theme": {},
+      "light": {
+        "primary": "#94070a",
+        "primary-foreground": "#ffffff",
+        "ring": "#94070a"
+      },
+      "dark": {
+        "primary": "#e0676a",
+        "primary-foreground": "#1c0b0b",
+        "ring": "#e0676a"
+      }
+    }
+  },
+  "tailwind": {
+    "colors": {
+      "red": {
+        "50": "#fdf2f2",
+        "100": "#fbe3e3",
+        "200": "#f7c7c7",
+        "300": "#ee9b9c",
+        "400": "#e0676a",
+        "500": "#c9383d",
+        "600": "#ae1c22",
+        "700": "#94070a",
+        "800": "#7a0608",
+        "900": "#650609",
+        "950": "#360204"
+      }
     }
   }
 }

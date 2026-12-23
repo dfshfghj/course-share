@@ -63,11 +63,11 @@ export function SettingsScreen() {
         onChange={({ pressed }) => {
           if (pressed) void changeTheme(value);
         }}
-        class="group size-8 items-center justify-center rounded-md hover:bg-slate-100 active:bg-slate-200 aria-pressed:bg-blue-100 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:aria-pressed:bg-blue-950/50"
+        class="group size-8 items-center justify-center rounded-md hover:bg-stone-100 active:bg-stone-200 aria-pressed:bg-red-100 dark:hover:bg-stone-800 dark:active:bg-stone-700 dark:aria-pressed:bg-red-950/50"
       >
         <Image
           src={icon}
-          class="size-4 tint-slate-600 dark:tint-slate-300 group-aria-pressed:tint-blue-600 dark:group-aria-pressed:tint-blue-400"
+          class="size-4 tint-stone-600 dark:tint-stone-300 group-aria-pressed:tint-red-700 dark:group-aria-pressed:tint-red-400"
         />
       </Toggle>
     );
@@ -77,10 +77,10 @@ export function SettingsScreen() {
     <View class="flex-1 h-full min-w-0">
       <Scroll style={{ flex: 1 }}>
         <View class="gap-4 p-6">
-          <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">设置</Text>
+          <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">设置</Text>
 
           <View class="gap-2">
-            <Text class="text-lg font-bold text-slate-900 dark:text-slate-200">主题</Text>
+            <Text class="text-lg font-bold text-stone-900 dark:text-stone-200">主题</Text>
             <ToggleGroup class="flex-row items-center gap-1" axis="horizontal">
               {themeToggle("auto", "跟随系统", themeAutoIcon)}
               {themeToggle("light", "浅色", themeLightIcon)}
@@ -89,10 +89,10 @@ export function SettingsScreen() {
           </View>
 
           <View class="gap-2">
-            <Text class="text-lg font-bold text-slate-900 dark:text-slate-200">参数配置</Text>
+            <Text class="text-lg font-bold text-stone-900 dark:text-stone-200">参数配置</Text>
             <View class="gap-3 pl-4">
               <View class="gap-2">
-                <Text class="text-base text-slate-900 dark:text-slate-200">共享后端地址</Text>
+                <Text class="text-base text-stone-900 dark:text-stone-200">共享后端地址</Text>
                 <Input
                   testID="settings-backend"
                   value={backend()}
@@ -105,7 +105,7 @@ export function SettingsScreen() {
                 />
               </View>
               <View class="gap-2">
-                <Text class="text-base text-slate-900 dark:text-slate-200">回放下载目录</Text>
+                <Text class="text-base text-stone-900 dark:text-stone-200">回放下载目录</Text>
                 <Input
                   testID="settings-download-dir"
                   value={downloadDir()}
@@ -118,7 +118,7 @@ export function SettingsScreen() {
                 />
               </View>
               <View class="gap-2">
-                <Text class="text-base text-slate-900 dark:text-slate-200">ffmpeg 路径</Text>
+                <Text class="text-base text-stone-900 dark:text-stone-200">ffmpeg 路径</Text>
                 <Input
                   testID="settings-ffmpeg"
                   value={ffmpeg()}
@@ -133,7 +133,7 @@ export function SettingsScreen() {
                   class={
                     ffmpegMissing()
                       ? "text-sm text-red-600 dark:text-red-400"
-                      : "text-sm text-slate-500 dark:text-slate-400"
+                      : "text-sm text-stone-500 dark:text-stone-400"
                   }
                 >
                   {`当前使用：${ffmpegPath()}`}
@@ -146,17 +146,17 @@ export function SettingsScreen() {
           </View>
 
           <View class="gap-2 pb-4">
-            <Text class="text-xl font-bold text-slate-900 dark:text-slate-200">关于</Text>
+            <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">关于</Text>
             <View class="gap-2 pl-4">
               <View class="flex-row items-center gap-1">
-                <Text class="text-base text-slate-900 dark:text-slate-200">当前版本: </Text>
+                <Text class="text-base text-stone-900 dark:text-stone-200">当前版本: </Text>
                 <Text class="text-sm text-green-700 dark:text-green-400">{`v ${version()}`}</Text>
               </View>
               <View class="flex-row items-center gap-1">
-                <Text class="text-base text-slate-900 dark:text-slate-200">项目地址: </Text>
+                <Text class="text-base text-stone-900 dark:text-stone-200">项目地址: </Text>
                 <GhostButton
                   label={`GitHub · ${PROJECT_URL}`}
-                  textClass="text-blue-600 dark:text-blue-400"
+                  textClass="text-red-700 dark:text-red-400"
                   onPress={openProject}
                 />
               </View>
@@ -165,10 +165,10 @@ export function SettingsScreen() {
                   checked={config().auto_update}
                   onChange={() => void toggleAutoUpdate(!config().auto_update)}
                   class="flex-row items-center gap-2"
-                  trackClass="h-5 w-9 justify-center rounded-full bg-slate-300 px-0.5 checked:bg-blue-600 dark:bg-slate-700 dark:checked:bg-blue-400"
+                  trackClass="h-5 w-9 justify-center rounded-full bg-stone-300 px-0.5 checked:bg-red-700 dark:bg-stone-700 dark:checked:bg-red-400"
                   thumbClass="h-4 w-4 rounded-full bg-white shadow transition-transform checked:translate-x-4"
                 >
-                  <Text class="text-base text-slate-900 dark:text-slate-200">自动更新</Text>
+                  <Text class="text-base text-stone-900 dark:text-stone-200">自动更新</Text>
                 </Switch>
                 <GhostButton
                   testID="settings-check-update"

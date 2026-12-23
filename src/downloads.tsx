@@ -26,9 +26,9 @@ function stateLabel(task: DownloadTask): string {
 function stateColor(task: DownloadTask): string {
   switch (task.state) {
     case "queued":
-      return "text-slate-500 dark:text-slate-400";
+      return "text-stone-500 dark:text-stone-400";
     case "downloading":
-      return "text-blue-600 dark:text-blue-400";
+      return "text-red-700 dark:text-red-400";
     case "paused":
       return "text-amber-700 dark:text-amber-300";
     case "merging":
@@ -36,7 +36,7 @@ function stateColor(task: DownloadTask): string {
     case "done":
       return "text-green-700 dark:text-green-400";
     case "skipped":
-      return "text-slate-500 dark:text-slate-400";
+      return "text-stone-500 dark:text-stone-400";
     case "failed":
       return "text-red-600 dark:text-red-400";
   }
@@ -45,7 +45,7 @@ function stateColor(task: DownloadTask): string {
 function stateFill(task: DownloadTask): string {
   switch (task.state) {
     case "downloading":
-      return "bg-blue-600 dark:bg-blue-400";
+      return "bg-red-700 dark:bg-red-400";
     case "paused":
     case "merging":
       return "bg-amber-700 dark:bg-amber-300";
@@ -55,7 +55,7 @@ function stateFill(task: DownloadTask): string {
     case "failed":
       return "bg-red-600 dark:bg-red-400";
     default:
-      return "bg-slate-500 dark:bg-slate-400";
+      return "bg-stone-500 dark:bg-stone-400";
   }
 }
 
@@ -98,7 +98,7 @@ export function DownloadFooter() {
                 return (
                   <View class="h-[34px] w-full flex-row items-center gap-3 px-5">
                     <Text
-                      class="w-[280px] flex-none text-sm text-slate-900 dark:text-slate-200"
+                      class="w-[280px] flex-none text-sm text-stone-900 dark:text-stone-200"
                       style={{ numberOfLines: 1 }}
                     >
                       {task.title}
@@ -106,7 +106,7 @@ export function DownloadFooter() {
                     <Text class={`w-10 flex-none text-sm ${stateColor(task)}`}>
                       {stateLabel(task)}
                     </Text>
-                    <View class="w-[130px] flex-none h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <View class="w-[130px] flex-none h-1.5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
                       <View
                         class={`h-full rounded-full ${stateFill(task)}`}
                         style={{ width: `${fraction(task) * 100}%` }}
@@ -173,7 +173,7 @@ function TaskCard(props: { task: DownloadTask }) {
       <View class="flex-row items-start gap-2">
         <View class="flex-1 gap-1">
           <Text
-            class="text-sm font-semibold text-slate-900 dark:text-slate-200"
+            class="text-sm font-semibold text-stone-900 dark:text-stone-200"
             style={{ numberOfLines: 2 }}
           >
             {props.task.title}
@@ -202,7 +202,7 @@ function TaskCard(props: { task: DownloadTask }) {
           {props.task.detail}
         </Text>
       </If>
-      <View class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+      <View class="h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
         <View
           class={`h-full rounded-full ${stateFill(props.task)}`}
           style={{ width: `${fraction(props.task) * 100}%` }}
