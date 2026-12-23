@@ -75,8 +75,16 @@ pub struct PendingLogin {
     redirect_url: String,
     username: String,
     encrypted_password: String,
+    key_version: String,
     codes: Codes,
     pub challenge: LoginChallenge,
+}
+
+struct PreparedLogin {
+    appid: String,
+    redirect_url: String,
+    encrypted_password: String,
+    key_version: String,
 }
 
 pub enum LoginOutcome {
@@ -112,15 +120,15 @@ pub fn begin_login(
         ));
     }
 
-    let (appid, redirect_url, encrypted_password) =
-        prepare_iaaa(&http, &page, password, DEFAULT_CALLBACK, false)?;
+    let prepared = prepare_iaaa(&http, &page, password, DEFAULT_CALLBACK, false)?;
     let pending = PendingLogin {
         http,
         target: LoginTarget::Blackboard,
-        appid,
-        redirect_url,
+        appid: prepared.appid,
+        redirect_url: prepared.redirect_url,
         username: username.to_string(),
-        encrypted_password,
+        encrypted_password: prepared.encrypted_password,
+        key_version: prepared.key_version,
         codes: Codes::default(),
         challenge: LoginChallenge {
             kind: VerificationKind::Captcha,
@@ -187,15 +195,15 @@ pub fn begin_haoxue_login(
                 .to_string(),
         ));
     }
-    let (appid, redirect_url, encrypted_password) =
-        prepare_iaaa(&http, &page, password, PASSPORT_CALLBACK, true)?;
+    let prepared = prepare_iaaa(&http, &page, password, PASSPORT_CALLBACK, true)?;
     let pending = PendingLogin {
         http,
         target: LoginTarget::Haoxue,
-        appid,
-        redirect_url,
+        appid: prepared.appid,
+        redirect_url: prepared.redirect_url,
         username: username.to_string(),
-        encrypted_password,
+        encrypted_password: prepared.encrypted_password,
+        key_version: prepared.key_version,
         codes: Codes::default(),
         challenge: LoginChallenge {
             kind: VerificationKind::Captcha,
@@ -338,7 +346,7 @@ fn prepare_iaaa(
     password: &str,
     default_redirect: &str,
     force_oauth: bool,
-) -> Result<(String, String, String)> {
+) -> Result<PreparedLogin> {
     let hidden = hidden_inputs(&page.body);
     let mut appid = get_ci(&hidden, "appID")
         .or_else(|| get_ci(&hidden, "appid"))
@@ -387,8 +395,13 @@ fn prepare_iaaa(
     if redirect_url.is_empty() {
         redirect_url = default_redirect.to_string();
     }
-    let encrypted_password = rsa_encrypt_password(http, password)?;
-    Ok((appid, redirect_url, encrypted_password))
+    let (encrypted_password, key_version) = rsa_encrypt_password(http, password)?;
+    Ok(PreparedLogin {
+        appid,
+        redirect_url,
+        encrypted_password,
+        key_version,
+    })
 }
 
 fn submit_pending(mut pending: PendingLogin) -> Result<LoginOutcome> {
@@ -397,6 +410,7 @@ fn submit_pending(mut pending: PendingLogin) -> Result<LoginOutcome> {
         ("appid".to_string(), pending.appid.clone()),
         ("userName".to_string(), pending.username.clone()),
         ("password".to_string(), pending.encrypted_password.clone()),
+        ("keyVersion".to_string(), pending.key_version.clone()),
         ("randCode".to_string(), pending.codes.rand.clone()),
         ("smsCode".to_string(), pending.codes.sms.clone()),
         ("otpCode".to_string(), pending.codes.otp.clone()),
@@ -621,7 +635,7 @@ fn login_error_message(body: &str) -> String {
     }
 }
 
-fn rsa_encrypt_password(http: &Http, password: &str) -> Result<String> {
+fn rsa_encrypt_password(http: &Http, password: &str) -> Result<(String, String)> {
     let url = format!("{IAAA_BASE}/getPublicKey.do");
     let response = http
         .get_with_headers(&url, &[("X-Requested-With", "XMLHttpRequest")])
@@ -636,6 +650,9 @@ fn rsa_encrypt_password(http: &Http, password: &str) -> Result<String> {
     let key = json_string(&body, "key")
         .or_else(|| extract_quoted(&body, "key"))
         .ok_or_else(|| anyhow!("IAAA 公钥响应中没有 key 字段"))?;
+    let key_version = json_string(&body, "version")
+        .or_else(|| extract_quoted(&body, "version"))
+        .unwrap_or_default();
     let pem = if key.contains("BEGIN PUBLIC KEY") {
         key
     } else {
@@ -645,7 +662,10 @@ fn rsa_encrypt_password(http: &Http, password: &str) -> Result<String> {
     let encrypted = public_key
         .encrypt(&mut rand::thread_rng(), Pkcs1v15Encrypt, password.as_bytes())
         .context("RSA 加密密码")?;
-    Ok(base64::engine::general_purpose::STANDARD.encode(encrypted))
+    Ok((
+        base64::engine::general_purpose::STANDARD.encode(encrypted),
+        key_version,
+    ))
 }
 
 fn hidden_inputs(html: &str) -> HashMap<String, String> {
@@ -775,11 +795,12 @@ mod tests {
         let sso = http.get_follow(SSO_LOGIN_URL, 15).unwrap();
         assert!(sso.is_success());
         assert!(sso.body.contains("iaaa/oauth.jsp"));
-        let (appid, redirect, encrypted) =
+        let prepared =
             prepare_iaaa(&http, &sso, "dummy-password", DEFAULT_CALLBACK, false).unwrap();
-        assert_eq!(appid, "blackboard");
-        assert!(redirect.contains("campusLogin"));
-        assert!(!encrypted.is_empty());
+        assert_eq!(prepared.appid, "blackboard");
+        assert!(prepared.redirect_url.contains("campusLogin"));
+        assert!(!prepared.encrypted_password.is_empty());
+        assert!(!prepared.key_version.is_empty());
         let _ = std::fs::remove_file(path);
     }
 
@@ -796,11 +817,12 @@ mod tests {
             .unwrap();
         assert!(page.is_success());
         assert!(page.body.contains("iaaa/oauth.jsp"));
-        let (appid, redirect, encrypted) =
+        let prepared =
             prepare_iaaa(&http, &page, "dummy-password", PASSPORT_CALLBACK, true).unwrap();
-        assert_eq!(appid, "resource");
-        assert!(redirect.contains("passport.pku.edu.cn"));
-        assert!(!encrypted.is_empty());
+        assert_eq!(prepared.appid, "resource");
+        assert!(prepared.redirect_url.contains("passport.pku.edu.cn"));
+        assert!(!prepared.encrypted_password.is_empty());
+        assert!(!prepared.key_version.is_empty());
         let _ = std::fs::remove_file(path);
     }
 
