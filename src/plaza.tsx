@@ -1,7 +1,19 @@
-import { Clipboard, Image, List, signal, Text, View, windowSize, type ListRef } from "nsh";
-import { Button, DataTable, Input, Select, type DataTableColumn, type SelectEntry } from "nsh/base";
+import { Clipboard, Image, List, signal, Text, View, windowSize, type ImageAsset, type ListRef } from "nsh";
+import {
+  Button,
+  DataTable,
+  Input,
+  Select,
+  Toggle,
+  ToggleGroup,
+  type DataTableColumn,
+  type DataTableRef,
+  type SelectEntry,
+} from "nsh/base";
 import arrowUpIcon from "../assets/icons/arrow-up.svg";
 import chevronIcon from "../assets/icons/chevron-right.svg";
+import layoutGridIcon from "../assets/icons/layout-grid.svg";
+import tableIcon from "../assets/icons/table.svg";
 import type { CourseGroup, Share } from "./api";
 import {
   ALL_COLLEGE,
@@ -26,6 +38,7 @@ import {
   plazaShares,
   plazaTerm,
   plazaTotal,
+  plazaViewMode,
   previewShare,
   refreshPlaza,
   showToast,
@@ -356,6 +369,139 @@ function PlazaDetail() {
   );
 }
 
+const plazaCourseColumns: DataTableColumn[] = [
+  { key: "title", title: "课程", width: 220, minWidth: 180, maxWidth: 1000, grow: 1 },
+  { key: "term", title: "学期", width: 160, minWidth: 120, maxWidth: 600 },
+  { key: "teacher", title: "教师", width: 130, minWidth: 100, maxWidth: 400 },
+  { key: "college", title: "学院", width: 150, minWidth: 100, maxWidth: 600 },
+  { key: "credits", title: "学分", width: 65, minWidth: 60, maxWidth: 200, align: "center" },
+  { key: "courseType", title: "类型", width: 95, minWidth: 70, maxWidth: 300 },
+  { key: "schedule", title: "课表", width: 100, minWidth: 80, maxWidth: 400 },
+  { key: "count", title: "回放", width: 70, minWidth: 60, maxWidth: 200, align: "center" },
+  {
+    key: "actions",
+    title: "收藏",
+    width: 70,
+    minWidth: 60,
+    maxWidth: 200,
+    align: "center",
+    selectable: false,
+  },
+];
+
+function PlazaCoursesTable() {
+  const scrolled = signal(false);
+  let tableRef: DataTableRef | null = null;
+  const rows = () => plazaCourses();
+  const data = () =>
+    rows().map((course) => ({
+      title: course.course_name,
+      term: course.term,
+      teacher: course.teacher,
+      college: course.college,
+      credits: course.credits,
+      courseType: course.course_type,
+      schedule: scheduleLabel(course.schedule_type),
+      count: String(course.count),
+      actions: "",
+    }));
+  const tableHeight = () => {
+    const count = rows().length;
+    return 42 + (count > 0 ? count * 48 : 96);
+  };
+  return (
+    <View class="relative flex-1 min-h-0 flex-col">
+      <View class="flex-1 min-h-0 flex-col mx-2 pt-4">
+        <View
+          class="overflow-hidden rounded-md bg-white dark:bg-slate-900"
+          style={{ height: tableHeight(), maxHeight: "100%", flexShrink: 1 }}
+        >
+          <DataTable
+            columns={plazaCourseColumns}
+            data={data()}
+            rowHeight={48}
+            headerHeight={42}
+            stripe
+            resizableColumns
+            movableColumns={false}
+            rowSelectable={false}
+            columnSelectable={false}
+            rowHeader={false}
+            scrollbar
+            hasMore={plazaHasMore()}
+            loadMoreThreshold={8}
+            onLoadMore={() => void loadMorePlaza()}
+            accessibilityLabel="广场课程列表"
+            empty={
+              <Text class={`text-sm ${C.muted}`}>
+                广场暂时没有分享。可在“课程”里点击“发布到广场”。
+              </Text>
+            }
+            class="flex-1 min-h-0"
+            classes={plazaTableClasses}
+            ref={(node) => {
+              tableRef = node;
+            }}
+            onVisibleRowsChange={({ range }) => {
+              const next = range.start > 0;
+              if (next !== scrolled()) scrolled.set(next);
+            }}
+            onRowPress={(event) => {
+              const course = rows()[event.row];
+              if (course) void openPlazaCourse(course);
+            }}
+            renderHeaderCell={(header) => (
+              <Text class="w-full text-center text-[15px] font-medium text-slate-900 dark:text-slate-200">
+                {header.title}
+              </Text>
+            )}
+            renderCell={(cell) => {
+              if (cell.key === "actions") {
+                const course = rows()[cell.row];
+                if (!course) return <View />;
+                return (
+                  <View class="h-full flex-row items-center justify-center">
+                    <GhostButton
+                      label={isStarred(course.key, course.course_name) ? "★" : "☆"}
+                      class="h-6 px-1.5"
+                      onPress={() => void toggleStar(course.key, course.course_name)}
+                    />
+                  </View>
+                );
+              }
+              if (cell.key === "title") {
+                return (
+                  <Text class="text-base text-slate-900 dark:text-slate-200">{cell.text}</Text>
+                );
+              }
+              if (cell.key === "credits" || cell.key === "count") {
+                return (
+                  <Text class="w-full text-center text-sm text-slate-500 dark:text-slate-400">
+                    {cell.text}
+                  </Text>
+                );
+              }
+              return <Text class="text-sm text-slate-500 dark:text-slate-400">{cell.text}</Text>;
+            }}
+          />
+        </View>
+      </View>
+      <If when={scrolled()}>
+        <View class="absolute bottom-6 right-6">
+          <Button
+            testID="plaza-back-to-top"
+            accessibilityLabel="回到顶部"
+            onPress={() => tableRef?.scrollToRow(0, true)}
+            class="h-10 w-10 items-center justify-center rounded-full bg-blue-600 shadow-lg hover:bg-blue-700 active:bg-blue-700 dark:bg-blue-400 dark:hover:bg-blue-300 dark:active:bg-blue-300"
+          >
+            <Image src={arrowUpIcon} class="size-5 tint-white dark:tint-slate-950" />
+          </Button>
+        </View>
+      </If>
+    </View>
+  );
+}
+
 function PlazaGrid() {
   const scrolled = signal(false);
   let listRef: ListRef | null = null;
@@ -441,6 +587,38 @@ function PlazaGrid() {
               onPress={() => void refreshPlaza()}
             />
           </View>
+          <View class="flex-row items-center">
+            <ToggleGroup class="flex-row items-center gap-1" axis="horizontal">
+              <Toggle
+                testID="plaza-view-cards"
+                pressed={plazaViewMode() === "cards"}
+                accessibilityLabel="卡片视图"
+                onChange={({ pressed }) => {
+                  if (pressed) plazaViewMode.set("cards");
+                }}
+                class="group h-8 w-8 items-center justify-center rounded-md hover:bg-slate-100 active:bg-slate-200 aria-pressed:bg-blue-100 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:aria-pressed:bg-blue-950/50"
+              >
+                <Image
+                  src={layoutGridIcon}
+                  class="size-4 tint-slate-600 dark:tint-slate-300 group-aria-pressed:tint-blue-600 dark:group-aria-pressed:tint-blue-400"
+                />
+              </Toggle>
+              <Toggle
+                testID="plaza-view-table"
+                pressed={plazaViewMode() === "table"}
+                accessibilityLabel="列表视图"
+                onChange={({ pressed }) => {
+                  if (pressed) plazaViewMode.set("table");
+                }}
+                class="group h-8 w-8 items-center justify-center rounded-md hover:bg-slate-100 active:bg-slate-200 aria-pressed:bg-blue-100 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:aria-pressed:bg-blue-950/50"
+              >
+                <Image
+                  src={tableIcon}
+                  class="size-4 tint-slate-600 dark:tint-slate-300 group-aria-pressed:tint-blue-600 dark:group-aria-pressed:tint-blue-400"
+                />
+              </Toggle>
+            </ToggleGroup>
+          </View>
         </View>
       </View>
       <If when={!plazaLoading()} else={<LoadingLine label="加载广场…" />}>
@@ -454,9 +632,12 @@ function PlazaGrid() {
             </View>
           }
         >
-          <List
-            each={plazaCourses()}
-            keyExtractor={(item: CourseGroup) => item.key}
+          <If
+            when={plazaViewMode() === "table"}
+            else={
+              <List
+                each={plazaCourses()}
+                keyExtractor={(item: CourseGroup) => item.key}
             numColumns={columns()}
             estimatedItemSize={160}
             style={{ flex: 1 }}
@@ -490,16 +671,20 @@ function PlazaGrid() {
                 </If>
               </View>
             }
+              >
+                {(item) => (
+                  <View class="w-full items-center">
+                    <PlazaCard course={item()} />
+                  </View>
+                )}
+              </List>
+            }
           >
-            {(item) => (
-              <View class="w-full items-center">
-                <PlazaCard course={item()} />
-              </View>
-            )}
-          </List>
+            <PlazaCoursesTable />
+          </If>
         </If>
       </If>
-      <If when={scrolled()}>
+      <If when={plazaViewMode() !== "table" && scrolled()}>
         <View class="absolute bottom-6 right-6">
           <Button
             testID="plaza-back-to-top"
@@ -525,6 +710,3 @@ export function PlazaScreen() {
     </If>
   );
 }
-
-
-

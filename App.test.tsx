@@ -65,6 +65,23 @@ test("plaza filters and detail render", async () => {
   await app.waitFor("text:全部学期");
 });
 
+test("plaza switches between cards and table views", async () => {
+  const app = await open("./App.tsx", {
+    storage: { __test_mode: "ui" },
+    width: 1200,
+    height: 800,
+  });
+  await app.waitFor("text:示例课程：数据结构");
+  await app.press("id:sidebar-plaza");
+  await app.waitFor("text:全部学期");
+  await app.press("id:plaza-view-table");
+  await app.waitFor("text:教师");
+  expect(app.texts()).toContain("课程");
+  expect(app.texts()).toContain("学期");
+  await app.press("id:plaza-view-cards");
+  await app.waitFor("id:plaza-open-mock-course-1");
+});
+
 test("header back and forward follow navigation history", async () => {
   const app = await open("./App.tsx", {
     storage: { __test_mode: "ui" },
