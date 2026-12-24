@@ -120,6 +120,8 @@ test("settings screen exposes configuration and about", async () => {
   await app.waitFor("text:示例课程：数据结构");
   await app.press("id:nav-settings");
   await app.waitFor("text:设置");
+  await app.waitFor("id:library-refresh");
+  expect(app.texts()).toContain("已下载内容");
   expect(app.texts()).toContain("主题");
   expect(app.texts()).toContain("退出登录");
   expect(app.texts()).toContain("当前使用：/usr/bin/ffmpeg");

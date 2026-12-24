@@ -7,7 +7,7 @@ import arrowRightIcon from "./assets/icons/arrow-right.svg";
 import { LoginScreen, VerificationPanel } from "./src/login";
 import { CoursesPane, CoursesScreen, CoursesSidebar } from "./src/courses";
 import { PlazaScreen } from "./src/plaza";
-import { DownloadsScreen, DownloadFooter } from "./src/downloads";
+import { DownloadFab, DownloadsScreen, DownloadFooter } from "./src/downloads";
 import { SettingsScreen } from "./src/settings";
 import { PlayerModal } from "./src/player";
 import {
@@ -18,6 +18,7 @@ import {
   canGoForward,
   challenge,
   dismissUpdate,
+  downloadFooterOpen,
   downloadTasks,
   goBack,
   goForward,
@@ -154,7 +155,7 @@ function UpdateBanner() {
         <View
           class={
             wide()
-              ? "absolute z-20 bottom-6 right-6 w-[340px]"
+              ? "absolute z-20 bottom-6 right-20 w-[340px]"
               : "absolute z-20 bottom-20 left-3 right-3"
           }
         >
@@ -263,7 +264,7 @@ function App() {
             <View class="flex-1 min-h-0 flex-row">
               <CoursesSidebar />
               <View class="flex-1 min-w-0 flex-col">
-                <View class="flex-1 min-h-0">
+                <View class="relative flex-1 min-h-0">
                   <If when={!signedIn()}>
                     <LoginScreen />
                   </If>
@@ -276,8 +277,11 @@ function App() {
                       <CoursesPane />
                     )}
                   </If>
+                  <If when={signedIn() && footerVisible()}>
+                    <DownloadFab />
+                  </If>
                 </View>
-                <If when={signedIn() && footerVisible()}>
+                <If when={signedIn() && footerVisible() && downloadFooterOpen()}>
                   <DownloadFooter />
                 </If>
               </View>

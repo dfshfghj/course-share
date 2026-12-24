@@ -264,6 +264,92 @@ export const plazaDetailLoadingLabel = signal("正在加载回放…");
 
 // ── Downloads ─────────────────────────────────────────────────────────────
 export const downloadTasks = signal<DownloadTask[]>([]);
+export const downloadFooterOpen = signal(true);
+
+export function toggleDownloadFooter() {
+  downloadFooterOpen.update((open) => !open);
+}
+
+const DOWNLOAD_TASKS_KEY = "downloads:tasks";
+let tasksRestored = false;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+function persistableTasks(): DownloadTask[] {
+  return downloadTasks().filter((task) => task.state !== "done" && task.state !== "skipped");
+}
+
+function schedulePersistTasks() {
+  if (persistTimer) return;
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    const tasks = persistableTasks();
+    if (tasks.length === 0) {
+      void Storage.removeItem(DOWNLOAD_TASKS_KEY).catch(() => {});
+    } else {
+      void Storage.setItem(DOWNLOAD_TASKS_KEY, JSON.stringify(tasks)).catch(() => {});
+    }
+  }, 800);
+}
+
+export async function restoreDownloadTasks() {
+  if (tasksRestored) return;
+  tasksRestored = true;
+  let raw: string | null = null;
+  try {
+    raw = await Storage.getItem(DOWNLOAD_TASKS_KEY);
+  } catch {
+    return;
+  }
+  if (!raw) return;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (!Array.isArray(parsed)) return;
+  const restored: DownloadTask[] = [];
+  const resume: Replay[] = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") continue;
+    const task = item as Partial<DownloadTask>;
+    const replay = task.replay as Replay | undefined;
+    if (typeof task.id !== "string" || !replay || typeof replay !== "object") continue;
+    const active =
+      task.state === "queued" || task.state === "downloading" || task.state === "merging";
+    const state: TaskState = task.state === "failed" ? "failed" : "paused";
+    const detail =
+      state === "failed"
+        ? typeof task.detail === "string" && task.detail
+          ? task.detail
+          : "下载失败"
+        : active
+          ? "已暂停（应用重启）"
+          : typeof task.detail === "string" && task.detail
+            ? task.detail
+            : "已暂停";
+    restored.push({
+      id: task.id,
+      title:
+        typeof task.title === "string" && task.title ? task.title : replay.sub_title || "回放",
+      attempt: typeof task.attempt === "number" ? task.attempt : 0,
+      state,
+      downloaded: typeof task.downloaded === "number" ? task.downloaded : 0,
+      total: typeof task.total === "number" ? task.total : 0,
+      detail,
+      replay,
+    });
+    if (active) resume.push(replay);
+  }
+  if (restored.length === 0) return;
+  downloadTasks.update((current) => {
+    const existing = new Set(current.map((task) => task.id));
+    return [...restored.filter((task) => !existing.has(task.id)), ...current];
+  });
+  if (resume.length > 0 && signedIn()) {
+    void enqueueReplays(resume);
+  }
+}
 
 function patchTask(
   id: string,
@@ -273,6 +359,7 @@ function patchTask(
   downloadTasks.update((tasks) =>
     tasks.map((task) => (task.id === id && task.attempt === attempt ? patch(task) : task)),
   );
+  schedulePersistTasks();
 }
 
 function addEnqueuedTasks(result: EnqueueResult) {
@@ -292,6 +379,7 @@ function addEnqueuedTasks(result: EnqueueResult) {
       }));
       return [...added, ...kept];
     });
+    schedulePersistTasks();
     const suffix = result.skipped > 0 ? `，跳过 ${result.skipped} 条` : "";
     statusText.set(`已加入下载队列：${result.tasks.length} 条${suffix}`);
     showToast(`已加入下载队列：${result.tasks.length} 条${suffix}`, "success");
@@ -357,6 +445,7 @@ export function stopTask(id: string) {
     .catch(() => {})
     .finally(() => {
       downloadTasks.update((tasks) => tasks.filter((item) => item.id !== id));
+      schedulePersistTasks();
       statusText.set(`已停止并移出队列：${task.title}`);
     });
 }
@@ -419,6 +508,7 @@ function applyDownloadEvent(event: DownloadEvent) {
       break;
     case "stopped":
       downloadTasks.update((tasks) => tasks.filter((task) => task.id !== event.id));
+      schedulePersistTasks();
       statusText.set(`已停止并移出队列：${event.title}`);
       break;
   }
@@ -442,6 +532,7 @@ async function handleLoginResult(result: LoginResult, restoring = false): Promis
     authError.set(null);
     statusText.set(restoring ? "已恢复登录状态" : "登录成功");
     await loadCourses();
+    await restoreDownloadTasks();
     return true;
   }
   if (result.kind === "verification") {
@@ -478,6 +569,7 @@ export async function boot() {
     themeMode.set(mode === "light" || mode === "dark" ? mode : "auto");
     applyTheme(themeMode());
     if (testMode === "ui") {
+      tasksRestored = true;
       signedIn.set(true);
       statusText.set("已登录");
       booting.set(false);
@@ -485,6 +577,7 @@ export async function boot() {
       return;
     }
     if (testMode === "login") {
+      tasksRestored = true;
       signedIn.set(false);
       statusText.set("请登录教学网");
       booting.set(false);
@@ -549,6 +642,7 @@ export async function resumeVerification(code: string) {
         statusText.set("好学登录成功，正在查询回放…");
         const course = selectedCourse();
         if (course) await loadReplays(course);
+        void restoreDownloadTasks();
       } else {
         await handleLoginResult(result);
       }
@@ -640,6 +734,12 @@ export async function logout() {
   signedIn.set(false);
   courses.set([]);
   replays.set([]);
+  downloadTasks.set([]);
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  void Storage.removeItem(DOWNLOAD_TASKS_KEY).catch(() => {});
   selectedCourse.set(null);
   selectedFavoriteKey.set(null);
   favoriteGroups.set([]);

@@ -496,7 +496,7 @@ function PlazaCoursesTable() {
         </View>
       </View>
       <If when={scrolled()}>
-        <View class="absolute bottom-6 right-6">
+        <View class="absolute bottom-20 right-6">
           <Button
             testID="plaza-back-to-top"
             accessibilityLabel="回到顶部"
@@ -697,7 +697,7 @@ function PlazaGrid() {
         </If>
       </If>
       <If when={plazaViewMode() !== "table" && scrolled()}>
-        <View class="absolute bottom-6 right-6">
+        <View class="absolute bottom-20 right-6">
           <Button
             testID="plaza-back-to-top"
             accessibilityLabel="回到顶部"

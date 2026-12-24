@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::{Arc, Mutex, OnceLock};
 use url::Url;
@@ -160,6 +160,8 @@ fn handle(st: &mut Bridge, route: &str, body: &Value) -> Result<Value> {
         "/downloads/poll" => poll_downloads(st),
         "/downloads/pause" => pause_download(st, body),
         "/downloads/stop" => stop_download(st, body),
+        "/downloads/library" => download_library(st),
+        "/downloads/remove" => remove_download(st, body),
         "/preview/replay" => preview_replay(st, body),
         "/preview/share" => preview_share(st, body),
         "/update/check" => check_update(st),
@@ -1073,6 +1075,200 @@ fn stop_download(st: &mut Bridge, body: &Value) -> Result<Value> {
     }
     st.active.remove(&id);
     Ok(json!({ "ok": true }))
+}
+
+fn directory_size(path: &Path) -> u64 {
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
+    let mut total = 0u64;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if meta.is_dir() {
+            total += directory_size(&path);
+        } else if meta.is_file() {
+            total += meta.len();
+        }
+    }
+    total
+}
+
+fn download_library(st: &Bridge) -> Result<Value> {
+    let root = st.config.download_path();
+    let mut courses = Vec::new();
+    let mut total_size = 0u64;
+    let Ok(entries) = fs::read_dir(&root) else {
+        return Ok(json!({
+            "root": root.to_string_lossy(),
+            "totalSize": 0,
+            "courses": [],
+        }));
+    };
+    for entry in entries.flatten() {
+        let course_dir = entry.path();
+        if !course_dir.is_dir() {
+            continue;
+        }
+        let replay_dir = course_dir.join("_录播回放");
+        if !replay_dir.is_dir() {
+            continue;
+        }
+        let Ok(items) = fs::read_dir(&replay_dir) else {
+            continue;
+        };
+        let mut groups: BTreeMap<String, (bool, Vec<String>, u64)> = BTreeMap::new();
+        for item in items.flatten() {
+            let path = item.path();
+            let name = item.file_name().to_string_lossy().to_string();
+            let (base, complete, size) = if path.is_dir() {
+                let Some(stripped) = name.strip_suffix(".segments") else {
+                    continue;
+                };
+                let base = Path::new(stripped)
+                    .file_stem()
+                    .and_then(|value| value.to_str())
+                    .unwrap_or(stripped)
+                    .to_string();
+                (base, false, directory_size(&path))
+            } else if path.is_file() {
+                let Some(stem) = path.file_stem().and_then(|value| value.to_str()) else {
+                    continue;
+                };
+                if let Some(index) = stem.find(".part") {
+                    let size = path.metadata().map(|meta| meta.len()).unwrap_or(0);
+                    (stem[..index].to_string(), false, size)
+                } else {
+                    let extension = path
+                        .extension()
+                        .and_then(|value| value.to_str())
+                        .unwrap_or("")
+                        .to_ascii_lowercase();
+                    if !["mp4", "mkv", "m4v", "mov", "flv", "webm", "ts"]
+                        .contains(&extension.as_str())
+                    {
+                        continue;
+                    }
+                    let size = path.metadata().map(|meta| meta.len()).unwrap_or(0);
+                    (stem.to_string(), true, size)
+                }
+            } else {
+                continue;
+            };
+            if base.is_empty() {
+                continue;
+            }
+            let slot = groups
+                .entry(base)
+                .or_insert_with(|| (false, Vec::new(), 0u64));
+            if complete {
+                slot.0 = true;
+            }
+            slot.1.push(path.to_string_lossy().to_string());
+            slot.2 += size;
+        }
+        if groups.is_empty() {
+            continue;
+        }
+        let mut replays: Vec<Value> = groups
+            .into_iter()
+            .map(|(title, (complete, paths, size))| {
+                json!({
+                    "title": title,
+                    "status": if complete { "completed" } else { "incomplete" },
+                    "size": size,
+                    "paths": paths,
+                })
+            })
+            .collect();
+        replays.reverse();
+        let course_size: u64 = replays
+            .iter()
+            .filter_map(|value| value.get("size").and_then(|size| size.as_u64()))
+            .sum();
+        total_size += course_size;
+        courses.push(json!({
+            "name": course_dir
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("未命名课程"),
+            "size": course_size,
+            "replays": replays,
+        }));
+    }
+    courses.sort_by(|left, right| {
+        let left = left.get("name").and_then(|v| v.as_str()).unwrap_or("");
+        let right = right.get("name").and_then(|v| v.as_str()).unwrap_or("");
+        left.cmp(right)
+    });
+    Ok(json!({
+        "root": root.to_string_lossy(),
+        "totalSize": total_size,
+        "courses": courses,
+    }))
+}
+
+fn remove_download(st: &Bridge, body: &Value) -> Result<Value> {
+    let values = body
+        .get("paths")
+        .and_then(|value| value.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if values.is_empty() {
+        return Err(anyhow!("缺少要删除的路径"));
+    }
+    let root = fs::canonicalize(st.config.download_path()).context("打开下载目录失败")?;
+    let mut removed = 0usize;
+    for value in values {
+        let raw = value.as_str().unwrap_or("");
+        if raw.is_empty() {
+            continue;
+        }
+        let path = PathBuf::from(raw);
+        let meta = match fs::symlink_metadata(&path) {
+            Ok(meta) => meta,
+            Err(_) => continue,
+        };
+        let canonical =
+            fs::canonicalize(&path).with_context(|| format!("读取路径 {}", path.display()))?;
+        let inside = canonical.starts_with(&root)
+            && canonical != root
+            && canonical
+                .components()
+                .any(|part| part.as_os_str() == "_录播回放");
+        if !inside {
+            return Err(anyhow!("拒绝删除下载目录以外的路径"));
+        }
+        if meta.is_dir() {
+            fs::remove_dir_all(&canonical)
+                .with_context(|| format!("删除 {}", canonical.display()))?;
+        } else {
+            fs::remove_file(&canonical)
+                .with_context(|| format!("删除 {}", canonical.display()))?;
+        }
+        removed += 1;
+        if let Some(replay_dir) = canonical.parent() {
+            if replay_dir.file_name().and_then(|name| name.to_str()) == Some("_录播回放") {
+                let empty = fs::read_dir(replay_dir)
+                    .map(|mut entries| entries.next().is_none())
+                    .unwrap_or(false);
+                if empty {
+                    let _ = fs::remove_dir(replay_dir);
+                    if let Some(course_dir) = replay_dir.parent() {
+                        let empty_course = fs::read_dir(course_dir)
+                            .map(|mut entries| entries.next().is_none())
+                            .unwrap_or(false);
+                        if empty_course {
+                            let _ = fs::remove_dir(course_dir);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(json!({ "removed": removed }))
 }
 
 fn preview_replay(st: &mut Bridge, body: &Value) -> Result<Value> {

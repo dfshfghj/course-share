@@ -440,6 +440,10 @@ function mockResponse(route: string, body: unknown): unknown {
       return { path: "/mock/downloads" };
     case "/dialog/pick_file":
       return { path: "/usr/bin/ffmpeg" };
+    case "/downloads/library":
+      return { root: "/mock/downloads", totalSize: 0, courses: [] };
+    case "/downloads/remove":
+      return { removed: 0 };
     case "/update/check":
       return { update: null, current: "0.4.0" };
     default:
