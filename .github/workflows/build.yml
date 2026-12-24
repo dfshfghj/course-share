@@ -1,0 +1,278 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FFMPEG_VERSION: "8.0"
+  FFMPEG_CACHE_VERSION: "1"
+  CARGO_TERM_COLOR: always
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+
+jobs:
+  ffmpeg:
+    name: FFmpeg ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            name: linux-x86_64
+            target: x86_64-unknown-linux-gnu
+            static: "1"
+          # macOS 14 images were retired on 2026-11-02. Use the macOS 15
+          # arm64 runner plus the macOS 15 Intel runner.
+          - os: macos-15
+            name: macos-arm64
+            target: aarch64-apple-darwin
+            static: "0"
+          - os: macos-15-intel
+            name: macos-x86_64
+            target: x86_64-apple-darwin
+            static: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore minimal FFmpeg cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/ffmpeg-minimal/${{ matrix.target }}
+          key: ffmpeg-${{ runner.os }}-${{ matrix.target }}-${{ env.FFMPEG_VERSION }}-v${{ env.FFMPEG_CACHE_VERSION }}-${{ hashFiles('scripts/configure-ffmpeg-minimal.sh', 'scripts/build-ffmpeg-minimal.sh') }}
+
+      - name: Install Linux build tools
+        if: runner.os == 'Linux' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential curl xz-utils
+
+      - name: Build minimal FFmpeg
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          FFMPEG_TARGET: ${{ matrix.target }}
+          FFMPEG_STATIC: ${{ matrix.static }}
+        run: scripts/build-ffmpeg-minimal.sh --force
+
+      - name: Upload FFmpeg
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.name }}
+          path: vendor/ffmpeg-minimal/${{ matrix.target }}
+          retention-days: 7
+
+  ffmpeg-windows:
+    name: FFmpeg windows-x86_64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore minimal FFmpeg cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/ffmpeg-minimal/x86_64-pc-windows-msvc
+          key: ffmpeg-windows-x86_64-${{ env.FFMPEG_VERSION }}-v${{ env.FFMPEG_CACHE_VERSION }}-${{ hashFiles('scripts/configure-ffmpeg-minimal.sh', 'scripts/build-ffmpeg-minimal.sh') }}
+
+      - name: Install MinGW toolchain
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+
+      - name: Build minimal FFmpeg
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          FFMPEG_TARGET: x86_64-pc-windows-msvc
+          FFMPEG_STATIC: "1"
+          FFMPEG_CONFIGURE_ARGS: "--enable-cross-compile --target-os=mingw32 --arch=x86_64 --cross-prefix=x86_64-w64-mingw32- --disable-pthreads --enable-w32threads"
+          FFMPEG_EXTRA_LDFLAGS: "-static-libgcc"
+        run: scripts/build-ffmpeg-minimal.sh --force
+
+      - name: Check MinGW runtime dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          x86_64-w64-mingw32-objdump -p \
+            vendor/ffmpeg-minimal/x86_64-pc-windows-msvc/bin/ffmpeg.exe |
+            grep 'DLL Name' | sort -u
+          if x86_64-w64-mingw32-objdump -p \
+            vendor/ffmpeg-minimal/x86_64-pc-windows-msvc/bin/ffmpeg.exe |
+            grep -E 'DLL Name: (libwinpthread|libgcc|libstdc|libssp)'; then
+            echo "ffmpeg.exe depends on the MinGW runtime; adjust linker flags" >&2
+            exit 1
+          fi
+
+      - name: Upload FFmpeg
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-windows-x86_64
+          path: vendor/ffmpeg-minimal/x86_64-pc-windows-msvc
+          retention-days: 7
+
+  app:
+    name: App ${{ matrix.name }}
+    needs: [ffmpeg, ffmpeg-windows]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            name: linux-x86_64
+            nsh_target: linux
+            ffmpeg_artifact: ffmpeg-linux-x86_64
+            ffmpeg_target: x86_64-unknown-linux-gnu
+            ffmpeg_exe: ffmpeg
+            archive: course-share-linux-x86_64.tar.gz
+          - os: macos-15
+            name: macos-arm64
+            nsh_target: macos
+            ffmpeg_artifact: ffmpeg-macos-arm64
+            ffmpeg_target: aarch64-apple-darwin
+            ffmpeg_exe: ffmpeg
+            archive: course-share-macos-arm64.tar.gz
+          - os: macos-15-intel
+            name: macos-x86_64
+            nsh_target: macos
+            ffmpeg_artifact: ffmpeg-macos-x86_64
+            ffmpeg_target: x86_64-apple-darwin
+            ffmpeg_exe: ffmpeg
+            archive: course-share-macos-x86_64.tar.gz
+          - os: windows-latest
+            name: windows-x86_64
+            nsh_target: windows
+            ffmpeg_artifact: ffmpeg-windows-x86_64
+            ffmpeg_target: x86_64-pc-windows-msvc
+            ffmpeg_exe: ffmpeg.exe
+            archive: course-share-windows-x86_64.zip
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install NSH
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: "v0.10.1"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+          workspaces: ". -> target"
+
+      - name: Download bundled FFmpeg
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.ffmpeg_artifact }}
+          path: vendor/ffmpeg-minimal/${{ matrix.ffmpeg_target }}
+
+      - name: Verify bundled FFmpeg
+        shell: bash
+        run: ls -l "vendor/ffmpeg-minimal/${{ matrix.ffmpeg_target }}/bin/${{ matrix.ffmpeg_exe }}"
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config clang libssl-dev libgtk-4-dev \
+            libx11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev libxcb-randr0-dev libxcb-xkb-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libfreetype6-dev \
+            libwayland-dev libgl1-mesa-dev libegl1-mesa-dev libvulkan-dev
+
+      - name: Configure Linux build
+        if: runner.os == 'Linux'
+        run: echo "RUST_FONTCONFIG_DLOPEN=1" >> "$GITHUB_ENV"
+
+      - name: Check
+        run: nsh check
+
+      - name: Test
+        run: nsh test
+
+      - name: Package and bundle FFmpeg
+        shell: bash
+        env:
+          NSH_TARGET: ${{ matrix.nsh_target }}
+          APP_NAME: course-share-${{ matrix.name }}
+          FFMPEG_SRC: vendor/ffmpeg-minimal/${{ matrix.ffmpeg_target }}/bin/${{ matrix.ffmpeg_exe }}
+          FFMPEG_LICENSE_DIR: vendor/ffmpeg-minimal/${{ matrix.ffmpeg_target }}
+        run: |
+          set -euo pipefail
+          rm -rf .nsh/package-out "dist/$APP_NAME"
+          mkdir -p dist
+          nsh package --target "$NSH_TARGET" --out .nsh/package-out
+          case "$NSH_TARGET" in
+            linux|windows)
+              cp -R ".nsh/package-out/Course Share" "dist/$APP_NAME"
+              cp "$FFMPEG_SRC" "dist/$APP_NAME/${{ matrix.ffmpeg_exe }}"
+              ;;
+            macos)
+              mkdir -p "dist/$APP_NAME"
+              cp -R ".nsh/package-out/Course Share.app" "dist/$APP_NAME/"
+              cp "$FFMPEG_SRC" "dist/$APP_NAME/Course Share.app/Contents/Resources/${{ matrix.ffmpeg_exe }}"
+              ;;
+          esac
+          mkdir -p "dist/$APP_NAME/licenses"
+          cp "$FFMPEG_LICENSE_DIR"/COPYING* "dist/$APP_NAME/licenses/"
+          printf '%s\n' \
+            'Course Share' \
+            '============' \
+            'Linux/Windows: run the bundled CourseShare executable.' \
+            'macOS: open "Course Share.app".' \
+            'The bundled FFmpeg is LGPL 2.1+ (GPL/nonfree disabled); see licenses/.' \
+            > "dist/$APP_NAME/README.txt"
+
+      - name: Archive (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: tar -czf "dist/${{ matrix.archive }}" -C dist "course-share-${{ matrix.name }}"
+
+      - name: Archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path "dist/course-share-${{ matrix.name }}" -DestinationPath "dist/${{ matrix.archive }}" -Force
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: course-share-${{ matrix.name }}
+          path: dist/${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [app]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download packaged apps
+        uses: actions/download-artifact@v4
+        with:
+          pattern: course-share-*
+          path: release
+          merge-multiple: true
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Course Share ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release/*.tar.gz
+            release/*.zip
