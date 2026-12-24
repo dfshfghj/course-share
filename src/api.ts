@@ -200,6 +200,9 @@ export type DownloadEvent =
 export interface UpdateInfo {
   version: string;
   url: string;
+  notes?: string | null;
+  canInstall?: boolean;
+  shell?: boolean;
 }
 
 // Test-only fixtures: when enabled, Native is bypassed so UI tests run with

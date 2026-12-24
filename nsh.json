@@ -14,14 +14,17 @@
       "height": 900
     },
     "minSize": {
-      "width": 900,
-      "height": 600
+      "width": 320,
+      "height": 360
     }
   },
   "dependencies": {
     "course-share": {
       "path": "ext/course-share"
     }
+  },
+  "updater": {
+    "github": "dfshfghj/course-share"
   },
   "theme": {
     "cssVars": {

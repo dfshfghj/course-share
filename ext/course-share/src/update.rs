@@ -5,11 +5,15 @@ use std::time::Duration;
 const RELEASES_API: &str =
     "https://api.github.com/repos/dfshfghj/course-share/releases/latest";
 const RELEASES_PAGE: &str = "https://github.com/dfshfghj/course-share/releases/latest";
+const MANIFEST_URL: &str =
+    "https://github.com/dfshfghj/course-share/releases/latest/download/latest.json";
 
 #[derive(Clone, Debug, serde::Serialize)]
 pub struct UpdateInfo {
     pub version: String,
     pub url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -19,6 +23,13 @@ struct Release {
     html_url: String,
 }
 
+#[derive(Debug, Deserialize)]
+struct Manifest {
+    version: String,
+    #[serde(default)]
+    notes: Option<String>,
+}
+
 pub fn check(current: &str) -> Result<Option<UpdateInfo>> {
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(10))
@@ -26,6 +37,28 @@ pub fn check(current: &str) -> Result<Option<UpdateInfo>> {
         .no_proxy()
         .build()
         .context("build update client")?;
+    // Prefer the nsh updater manifest: it carries the CHANGELOG notes and the
+    // release tag, so manual-download platforms can show the same reminder.
+    if let Ok(response) = client
+        .get(MANIFEST_URL)
+        .header(reqwest::header::USER_AGENT, "course-share-updater")
+        .send()
+        .and_then(|response| response.error_for_status())
+    {
+        if let Ok(manifest) = response.json::<Manifest>() {
+            if !version_is_newer(&manifest.version, current) {
+                return Ok(None);
+            }
+            let version = manifest.version.trim().trim_start_matches(['v', 'V']).to_string();
+            return Ok(Some(UpdateInfo {
+                url: format!(
+                    "https://github.com/dfshfghj/course-share/releases/tag/v{version}"
+                ),
+                version,
+                notes: manifest.notes,
+            }));
+        }
+    }
     let response = client
         .get(RELEASES_API)
         .header(reqwest::header::USER_AGENT, "course-share-updater")
@@ -45,6 +78,7 @@ pub fn check(current: &str) -> Result<Option<UpdateInfo>> {
         } else {
             release.html_url
         },
+        notes: None,
     }))
 }
 

@@ -1,4 +1,4 @@
-import { Image, openUrl, platform, Scroll, signal, Text, View, type ImageAsset, type JSX } from "nsh";
+import { appInfo, Image, openUrl, platform, Scroll, signal, Text, View, type ImageAsset, type JSX } from "nsh";
 import { Collapsible, Input, Switch, Toggle, ToggleGroup } from "nsh/base";
 import chevronIcon from "../assets/icons/chevron-right.svg";
 import fileIcon from "../assets/icons/file.svg";
@@ -14,6 +14,7 @@ import {
   config,
   ffmpegInfo,
   logout,
+  previewUpdateReminder,
   saveSettings,
   showToast,
   themeMode,
@@ -533,6 +534,15 @@ export function SettingsScreen() {
                 thumbClass="h-4 w-4 rounded-full bg-white shadow transition-transform checked:translate-x-4"
               />
             </SettingRow>
+            <If when={appInfo().development}>
+              <SettingRow title="更新提醒预览" hint="仅开发模式可见">
+                <GhostButton
+                  testID="settings-preview-update"
+                  label="预览"
+                  onPress={previewUpdateReminder}
+                />
+              </SettingRow>
+            </If>
             <SettingRow title="项目地址" hint={PROJECT_URL} last>
               <GhostButton
                 label="GitHub"

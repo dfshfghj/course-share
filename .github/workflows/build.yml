@@ -130,6 +130,7 @@ jobs:
           - os: ubuntu-24.04
             name: linux-x86_64
             nsh_target: linux
+            updater_platform: linux-x86_64
             ffmpeg_artifact: ffmpeg-linux-x86_64
             ffmpeg_target: x86_64-unknown-linux-gnu
             ffmpeg_exe: ffmpeg
@@ -137,6 +138,7 @@ jobs:
           - os: macos-15
             name: macos-arm64
             nsh_target: macos
+            updater_platform: ""
             ffmpeg_artifact: ffmpeg-macos-arm64
             ffmpeg_target: aarch64-apple-darwin
             ffmpeg_exe: ffmpeg
@@ -144,6 +146,7 @@ jobs:
           - os: macos-15-intel
             name: macos-x86_64
             nsh_target: macos
+            updater_platform: ""
             ffmpeg_artifact: ffmpeg-macos-x86_64
             ffmpeg_target: x86_64-apple-darwin
             ffmpeg_exe: ffmpeg
@@ -151,6 +154,7 @@ jobs:
           - os: windows-latest
             name: windows-x86_64
             nsh_target: windows
+            updater_platform: windows-x86_64
             ffmpeg_artifact: ffmpeg-windows-x86_64
             ffmpeg_target: x86_64-pc-windows-msvc
             ffmpeg_exe: ffmpeg.exe
@@ -249,18 +253,34 @@ jobs:
       - name: Archive (Unix)
         if: runner.os != 'Windows'
         shell: bash
-        run: tar -czf "dist/${{ matrix.archive }}" -C dist "course-share-${{ matrix.name }}"
+        env:
+          UPDATER_PLATFORM: ${{ matrix.updater_platform }}
+        run: |
+          tar -czf "dist/${{ matrix.archive }}" -C dist "course-share-${{ matrix.name }}"
+          if [ -n "$UPDATER_PLATFORM" ]; then
+            version=$(grep -m1 '"version"' nsh.json | cut -d'"' -f4)
+            tar -czf "dist/course-share-${version}-${UPDATER_PLATFORM}.tar.gz" -C dist "course-share-${{ matrix.name }}"
+          fi
 
       - name: Archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path "dist/course-share-${{ matrix.name }}" -DestinationPath "dist/${{ matrix.archive }}" -Force
+        env:
+          UPDATER_PLATFORM: ${{ matrix.updater_platform }}
+        run: |
+          Compress-Archive -Path "dist/course-share-${{ matrix.name }}" -DestinationPath "dist/${{ matrix.archive }}" -Force
+          if ($env:UPDATER_PLATFORM) {
+            $version = (Get-Content nsh.json -Raw | ConvertFrom-Json).version
+            Compress-Archive -Path "dist/course-share-${{ matrix.name }}" -DestinationPath "dist/course-share-$version-$($env:UPDATER_PLATFORM).zip" -Force
+          }
 
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
           name: course-share-${{ matrix.name }}
-          path: dist/${{ matrix.archive }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -272,6 +292,23 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate release notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --strip header
+        env:
+          OUTPUT: release-notes.md
+
+      - name: Install NSH
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: "v0.10.1"
+
       - name: Download packaged apps
         uses: actions/download-artifact@v4
         with:
@@ -279,12 +316,32 @@ jobs:
           path: release
           merge-multiple: true
 
+      - name: Write update manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(grep -m1 '"version"' nsh.json | cut -d'"' -f4)
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match nsh.json version ${version}" >&2
+            exit 1
+          fi
+          shopt -s nullglob
+          archives=(release/course-share-*-linux-x86_64.tar.gz release/course-share-*-windows-x86_64.zip)
+          if [ "${#archives[@]}" -eq 0 ]; then
+            echo "no update archives found" >&2
+            exit 1
+          fi
+          nsh update-manifest "${archives[@]}" --notes release-notes.md \
+            --base-url "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}" \
+            --out release
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: Course Share ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: release-notes.md
           files: |
             release/*.tar.gz
             release/*.zip
+            release/latest.json

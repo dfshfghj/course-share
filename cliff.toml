@@ -1,0 +1,55 @@
+[changelog]
+header = ""
+body = """
+{%- macro item(commit) -%}
+- {{ commit.message | split(pat="\n") | first | trim }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/dfshfghj/course-share/commit/{{ commit.id }}))
+{%- endmacro -%}
+{%- macro breaking_item(commit) -%}
+{%- set subject = commit.message | split(pat="\n") | first | trim -%}
+- {{ subject }}{% if commit.breaking_description and commit.breaking_description != subject %}：{{ commit.breaking_description | replace(from="\n", to=" ") }}{% endif %} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/dfshfghj/course-share/commit/{{ commit.id }}))
+{%- endmacro -%}
+{%- set breaking = commits | filter(attribute="breaking", value=true) -%}
+{%- if breaking | length > 0 %}
+## 破坏性变更
+{% for commit in breaking -%}
+{{ self::breaking_item(commit=commit) }}
+{% endfor %}
+{% endif -%}
+{%- set groups = ["新功能", "问题修复", "性能优化", "重构", "构建与 CI", "文档", "样式", "测试", "其他"] -%}
+{%- for group in groups -%}
+{%- set items = commits | filter(attribute="group", value=group) | filter(attribute="breaking", value=false) -%}
+{%- if items | length > 0 %}
+## {{ group }}
+{% for commit in items -%}
+{{ self::item(commit=commit) }}
+{% endfor %}
+{% endif -%}
+{%- endfor %}
+{%- if previous.version and version %}
+**完整变更**：[{{ previous.version }}...{{ version }}](https://github.com/dfshfghj/course-share/compare/{{ previous.version }}...{{ version }})
+{% endif -%}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+split_commits = false
+commit_parsers = [
+  { message = "^feat", group = "新功能" },
+  { message = "^fix", group = "问题修复" },
+  { message = "^perf", group = "性能优化" },
+  { message = "^refactor", group = "重构" },
+  { message = "^docs", group = "文档" },
+  { message = "^style", group = "样式" },
+  { message = "^test", group = "测试" },
+  { message = "^ci|^build", group = "构建与 CI" },
+  { message = "^chore\\(release\\)", skip = true },
+  { message = "^chore", group = "其他" },
+]
+filter_commits = false
+tag_pattern = "v[0-9].*"
+skip_tags = ""
+ignore_tags = ""
+topo_order = false
+sort_commits = "oldest"

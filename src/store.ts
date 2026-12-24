@@ -1,10 +1,16 @@
 import {
   appInfo,
   openUrl,
+  platform,
   setColorScheme,
   signal,
   Storage,
 } from "nsh";
+import {
+  checkForUpdate as checkNshUpdate,
+  downloadUpdate,
+  installAndRestart,
+} from "nsh/updater";
 import {
   basename,
   errorMessage,
@@ -94,6 +100,8 @@ export const themeMode = signal<ThemeMode>("auto");
 export const updateInfo = signal<UpdateInfo | null>(null);
 export const updateDismissed = signal(false);
 export const updateBusy = signal(false);
+export const updatePhase = signal<"idle" | "downloading" | "installing">("idle");
+export const updateProgress = signal<{ received: number; total: number | null } | null>(null);
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let updateTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1287,21 +1295,48 @@ export async function toggleAutoUpdate(enabled: boolean) {
   });
 }
 
+export function formatVersion(version: string): string {
+  const trimmed = version.trim();
+  return /^v/i.test(trimmed) ? trimmed : `v${trimmed}`;
+}
+
+function presentUpdate(info: UpdateInfo) {
+  updateInfo.set(info);
+  updateDismissed.set(false);
+  showToast(`发现新版本 ${formatVersion(info.version)}`, "info");
+  if (updateTimer) clearTimeout(updateTimer);
+  updateTimer = setTimeout(() => {
+    if (updateInfo()?.version === info.version && updatePhase() === "idle") {
+      updateDismissed.set(true);
+    }
+  }, 30000);
+}
+
 export async function checkForUpdate(manual: boolean) {
-  if (updateBusy()) return;
+  if (updateBusy() || updatePhase() !== "idle") return;
   updateBusy.set(true);
   try {
-    const result = await rpc<{ update: UpdateInfo | null; current: string }>("/update/check");
-    if (result.update) {
-      updateInfo.set(result.update);
-      updateDismissed.set(false);
-      showToast(`发现新版本 ${result.update.version}`, "info");
-      if (updateTimer) clearTimeout(updateTimer);
-      updateTimer = setTimeout(() => {
-        if (updateInfo()?.version === result.update?.version) updateDismissed.set(true);
-      }, 30000);
-    } else if (manual) {
-      showToast(`已是最新版本 v${result.current}`, "success");
+    if (platform.os === "macos") {
+      // macOS 包未签名，nsh/updater 不提供更新归档；只提示并让用户手动下载。
+      const result = await rpc<{ update: UpdateInfo | null; current: string }>("/update/check");
+      if (result.update) {
+        presentUpdate({ ...result.update, canInstall: false });
+      } else if (manual) {
+        showToast(`已是最新版本 ${formatVersion(result.current)}`, "success");
+      }
+    } else {
+      const update = await checkNshUpdate({ locale: "zh-CN" });
+      if (update) {
+        presentUpdate({
+          version: update.version,
+          url: update.url,
+          notes: update.notes ?? null,
+          canInstall: update.canInstall,
+          shell: update.shell,
+        });
+      } else if (manual) {
+        showToast(`已是最新版本 ${formatVersion(version())}`, "success");
+      }
     }
   } catch (error) {
     if (manual) showToast(`检查更新失败：${errorMessage(error)}`, "error");
@@ -1311,7 +1346,33 @@ export async function checkForUpdate(manual: boolean) {
 }
 
 export function dismissUpdate() {
+  if (updatePhase() !== "idle") return;
   updateDismissed.set(true);
+}
+
+export function previewUpdateReminder() {
+  presentUpdate({
+    version: "0.4.0",
+    url: "https://github.com/dfshfghj/course-share/releases/latest",
+    canInstall: true,
+    notes: `## 破坏性变更
+
+- 移除旧版本地配置格式，首次启动自动迁移到新格式 ([9f8e7d6](https://github.com/dfshfghj/course-share/commit/9f8e7d6))
+
+## 新功能
+
+- 支持应用内自动更新，更新前展示本次版本改动 ([a1b2c3d](https://github.com/dfshfghj/course-share/commit/a1b2c3d))
+- 广场与回放列表支持更顺滑的交互 ([b2c3d4e](https://github.com/dfshfghj/course-share/commit/b2c3d4e))
+- 新增下载内容管理与断点续传恢复 ([c3d4e5f](https://github.com/dfshfghj/course-share/commit/c3d4e5f))
+
+## 问题修复
+
+- 修复 Windows 选择文件夹时弹出旧式对话框和终端窗口 ([d4e5f60](https://github.com/dfshfghj/course-share/commit/d4e5f60))
+- 修复收藏/取消收藏后左侧关注列表不刷新的问题 ([e5f6071](https://github.com/dfshfghj/course-share/commit/e5f6071))
+- 修复 Windows 产物中多余的 dxcompiler 组件 ([f607182](https://github.com/dfshfghj/course-share/commit/f607182))
+
+**完整变更**：[v0.3.1...v0.4.0](https://github.com/dfshfghj/course-share/compare/v0.3.1...v0.4.0)`,
+  });
 }
 
 export async function openUpdatePage() {
@@ -1322,6 +1383,36 @@ export async function openUpdatePage() {
     if (!result.opened) showToast("无法打开浏览器", "error");
   } catch (error) {
     showToast(errorMessage(error), "error");
+  }
+}
+
+export async function installUpdate() {
+  const info = updateInfo();
+  if (!info) return;
+  if (!info.canInstall) {
+    await openUpdatePage();
+    return;
+  }
+  if (updatePhase() !== "idle") return;
+  if (updateTimer) {
+    clearTimeout(updateTimer);
+    updateTimer = null;
+  }
+  updatePhase.set("downloading");
+  updateProgress.set({ received: 0, total: null });
+  try {
+    await downloadUpdate((progress) => {
+      updateProgress.set({ received: progress.received, total: progress.total ?? null });
+    });
+    updatePhase.set("installing");
+    await installAndRestart();
+    updatePhase.set("idle");
+    updateProgress.set(null);
+    showToast("更新未生效，请重试或手动下载", "error");
+  } catch (error) {
+    updatePhase.set("idle");
+    updateProgress.set(null);
+    showToast(`更新失败：${errorMessage(error)}`, "error");
   }
 }
 
