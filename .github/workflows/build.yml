@@ -168,7 +168,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.name }}
-          workspaces: ". -> target"
+          # The only Cargo workspace is the nshm crate under ext/course-share;
+          # nsh still builds its generated hosts into the root target dir.
+          workspaces: "ext/course-share -> ../../target"
 
       - name: Download bundled FFmpeg
         uses: actions/download-artifact@v4
@@ -214,9 +216,19 @@ jobs:
           mkdir -p dist
           nsh package --target "$NSH_TARGET" --out .nsh/package-out
           case "$NSH_TARGET" in
-            linux|windows)
+            linux)
               cp -R ".nsh/package-out/Course Share" "dist/$APP_NAME"
               cp "$FFMPEG_SRC" "dist/$APP_NAME/${{ matrix.ffmpeg_exe }}"
+              ;;
+            windows)
+              cp -R ".nsh/package-out/Course Share" "dist/$APP_NAME"
+              cp "$FFMPEG_SRC" "dist/$APP_NAME/${{ matrix.ffmpeg_exe }}"
+              # The app has no Shader/GPU views; drop the unused DirectX Shader Compiler.
+              rm -f \
+                "dist/$APP_NAME/dxcompiler.dll" \
+                "dist/$APP_NAME/dxcompiler.LICENSE-LLVM.txt" \
+                "dist/$APP_NAME/dxcompiler.LICENSE-MIT.txt" \
+                "dist/$APP_NAME/dxcompiler.LICENSE-MS.txt"
               ;;
             macos)
               mkdir -p "dist/$APP_NAME"
