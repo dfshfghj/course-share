@@ -8,6 +8,7 @@ import { CoursesPane, CoursesScreen, CoursesSidebar } from "./src/courses";
 import { PlazaScreen } from "./src/plaza";
 import { DownloadsScreen, DownloadFooter } from "./src/downloads";
 import { SettingsScreen } from "./src/settings";
+import { PlayerModal } from "./src/player";
 import {
   boot,
   bootError,
@@ -280,6 +281,7 @@ function App() {
 
       <ToastView toast={toast()} />
       <ChallengeModal />
+      <PlayerModal />
       <UpdateBanner />
     </View>
   );

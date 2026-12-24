@@ -180,6 +180,7 @@ function ReplayTable(props: { rows: () => Replay[]; emptyText?: string; loading?
               return (
                 <View class="h-full flex-row items-center justify-center gap-2">
                   <SmallButton
+                    testID={`replay-preview-${cell.row}`}
                     label="预览"
                     tone="ghost"
                     onPress={() => void previewReplay(replay)}

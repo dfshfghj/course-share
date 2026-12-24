@@ -435,7 +435,7 @@ function mockResponse(route: string, body: unknown): unknown {
       return { published: 1, errors: [], status: "已发布 1 条回放到广场" };
     case "/preview/replay":
     case "/preview/share":
-      return { url: "https://example.com/preview" };
+      return { url: "https://example.com/preview", streamUrl: "https://example.com/preview.m3u8" };
     case "/update/check":
       return { update: null, current: "0.4.0" };
     default:

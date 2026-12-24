@@ -28,8 +28,13 @@ struct PreviewServer {
 
 static SERVER: OnceLock<Result<PreviewServer, String>> = OnceLock::new();
 
-/// Registers a preview session and returns the local proxy URL that plays it.
-pub fn open(http: Http, title: String, url: String) -> Result<String> {
+pub struct OpenedPreview {
+    pub page_url: String,
+    pub stream_url: String,
+}
+
+/// Registers a preview session and returns its browser page and native stream URLs.
+pub fn open(http: Http, title: String, url: String) -> Result<OpenedPreview> {
     let parsed = Url::parse(&url).context("invalid preview URL")?;
     if parsed.scheme() != "http" && parsed.scheme() != "https" {
         return Err(anyhow!("预览地址必须是 http(s)"));
@@ -37,6 +42,7 @@ pub fn open(http: Http, title: String, url: String) -> Result<String> {
     let server = server()?;
     let id = format!("{:032x}", rand::random::<u128>());
     let is_hls = parsed.path().to_ascii_lowercase().ends_with(".m3u8");
+    let encoded = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(url.as_bytes());
     {
         let mut sessions = server
             .sessions
@@ -64,7 +70,10 @@ pub fn open(http: Http, title: String, url: String) -> Result<String> {
             },
         );
     }
-    Ok(format!("{}/preview/{id}", server.base))
+    Ok(OpenedPreview {
+        page_url: format!("{}/preview/{id}", server.base),
+        stream_url: format!("{}/preview/{id}/fetch?u={encoded}", server.base),
+    })
 }
 
 fn server() -> Result<&'static PreviewServer> {

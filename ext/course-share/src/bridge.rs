@@ -1078,8 +1078,8 @@ fn preview_replay(st: &mut Bridge, body: &Value) -> Result<Value> {
     };
     let url = candidate.url.clone();
     let title = replay.display_title();
-    let preview_url = crate::preview::open(http, title, url)?;
-    Ok(json!({ "url": preview_url }))
+    let opened = crate::preview::open(http, title, url)?;
+    Ok(json!({ "url": opened.page_url, "streamUrl": opened.stream_url }))
 }
 
 fn preview_share(st: &mut Bridge, body: &Value) -> Result<Value> {
@@ -1092,8 +1092,8 @@ fn preview_share(st: &mut Bridge, body: &Value) -> Result<Value> {
         Some(http) => http.clone(),
         None => Http::new(st.cookie_path.clone())?,
     };
-    let preview_url = crate::preview::open(http, title, url)?;
-    Ok(json!({ "url": preview_url }))
+    let opened = crate::preview::open(http, title, url)?;
+    Ok(json!({ "url": opened.page_url, "streamUrl": opened.stream_url }))
 }
 
 fn check_update(_st: &mut Bridge) -> Result<Value> {

@@ -82,6 +82,20 @@ test("plaza switches between cards and table views", async () => {
   await app.waitFor("id:plaza-open-mock-course-1");
 });
 
+test("replay preview opens the native player modal", async () => {
+  const app = await open("./App.tsx", {
+    storage: { __test_mode: "ui" },
+    width: 1200,
+    height: 800,
+  });
+  await app.waitFor("text:第1讲 绪论");
+  await app.press("id:replay-preview-0");
+  await app.waitFor("id:player-browser-fallback");
+  expect(app.texts()).toContain("用浏览器打开");
+  await app.press("id:player-close");
+  await app.waitFor("text:第1讲 绪论");
+});
+
 test("header back and forward follow navigation history", async () => {
   const app = await open("./App.tsx", {
     storage: { __test_mode: "ui" },

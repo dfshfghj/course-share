@@ -8,6 +8,7 @@ import {
 import {
   basename,
   errorMessage,
+  replayIdentity,
   rpc,
   setMockMode,
   type AppConfig,
@@ -58,6 +59,13 @@ export interface ToastMessage {
   kind: ToastKind;
 }
 
+export interface PlayerState {
+  key: string;
+  title: string;
+  streamUrl: string;
+  pageUrl: string;
+}
+
 const emptyConfig: AppConfig = {
   backend_url: "http://10.129.241.188:18080",
   download_dir: "",
@@ -81,6 +89,7 @@ export const challenge = signal<LoginResult | null>(null);
 export const pendingHaoxue = signal(false);
 export const statusText = signal("请登录教学网");
 export const toast = signal<ToastMessage | null>(null);
+export const player = signal<PlayerState | null>(null);
 export const themeMode = signal<ThemeMode>("auto");
 export const updateInfo = signal<UpdateInfo | null>(null);
 export const updateDismissed = signal(false);
@@ -643,6 +652,7 @@ export async function logout() {
   challenge.set(null);
   pendingHaoxue.set(false);
   authError.set(null);
+  player.set(null);
   tab.set("courses");
   coursesCollapsed.set(false);
   favoritesCollapsed.set(true);
@@ -1117,10 +1127,25 @@ async function openPreview(url: string) {
   }
 }
 
+export function closePlayer() {
+  player.set(null);
+}
+
+export async function openPlayerInBrowser() {
+  const current = player();
+  if (!current) return;
+  await openPreview(current.pageUrl);
+}
+
 export async function previewReplay(replay: Replay) {
   try {
-    const result = await rpc<{ url: string }>("/preview/replay", { replay });
-    await openPreview(result.url);
+    const result = await rpc<{ url: string; streamUrl: string }>("/preview/replay", { replay });
+    player.set({
+      key: replayIdentity(replay),
+      title: replay.sub_title || replay.replay_id || "回放预览",
+      streamUrl: result.streamUrl,
+      pageUrl: result.url,
+    });
   } catch (error) {
     showToast(`打开预览失败：${errorMessage(error)}`, "error");
   }
@@ -1128,11 +1153,16 @@ export async function previewReplay(replay: Replay) {
 
 export async function previewShare(share: Share) {
   try {
-    const result = await rpc<{ url: string }>("/preview/share", {
+    const result = await rpc<{ url: string; streamUrl: string }>("/preview/share", {
       url: share.m3u8_url,
       title: `${share.course_name} · ${share.replay_title}`,
     });
-    await openPreview(result.url);
+    player.set({
+      key: `share:${share.id || share.guid || `${share.course_name}:${share.replay_title}`}`,
+      title: `${share.course_name} · ${share.replay_title}`,
+      streamUrl: result.streamUrl,
+      pageUrl: result.url,
+    });
   } catch (error) {
     showToast(`打开预览失败：${errorMessage(error)}`, "error");
   }
