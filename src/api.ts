@@ -436,6 +436,10 @@ function mockResponse(route: string, body: unknown): unknown {
     case "/preview/replay":
     case "/preview/share":
       return { url: "https://example.com/preview", streamUrl: "https://example.com/preview.m3u8" };
+    case "/dialog/pick_folder":
+      return { path: "/mock/downloads" };
+    case "/dialog/pick_file":
+      return { path: "/usr/bin/ffmpeg" };
     case "/update/check":
       return { update: null, current: "0.4.0" };
     default:

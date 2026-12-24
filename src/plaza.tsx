@@ -12,7 +12,10 @@ import {
 } from "nsh/base";
 import arrowUpIcon from "../assets/icons/arrow-up.svg";
 import chevronIcon from "../assets/icons/chevron-right.svg";
+import copyIcon from "../assets/icons/copy.svg";
+import downloadIcon from "../assets/icons/download.svg";
 import layoutGridIcon from "../assets/icons/layout-grid.svg";
+import searchIcon from "../assets/icons/search.svg";
 import tableIcon from "../assets/icons/table.svg";
 import type { CourseGroup, Share } from "./api";
 import {
@@ -47,8 +50,8 @@ import {
 import {
   C,
   GhostButton,
+  IconButton,
   LoadingLine,
-  PrimaryButton,
   SecondaryButton,
   SmallButton,
 } from "./ui";
@@ -135,7 +138,7 @@ function PlazaCard(props: { course: CourseGroup }) {
   const open = () => void openPlazaCourse(props.course);
 
   return (
-    <View class="w-full max-w-[300px] h-[144px] flex-none flex-col gap-1 rounded-md border border-stone-200 hover:border-red-700 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-red-400 bg-white p-4">
+    <View class="w-full max-w-[300px] h-[144px] flex-none flex-col gap-1 rounded-md border border-stone-200 hover:border-red-700 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-red-500 bg-white p-4">
       <View class="flex-none flex-row items-center justify-between gap-2">
         <View
           testID={`plaza-open-${props.course.course_id}`}
@@ -284,13 +287,16 @@ function PlazaTable() {
                     tone="ghost"
                     onPress={() => void previewShare(share)}
                   />
-                  <SmallButton
+                  <IconButton
+                    testID={`plaza-download-${cell.row}`}
+                    icon={downloadIcon}
                     label="下载"
-                    tone="secondary"
                     disabled={!share.m3u8_url}
                     onPress={() => downloadShare(share)}
                   />
-                  <SmallButton
+                  <IconButton
+                    testID={`plaza-copy-link-${cell.row}`}
+                    icon={copyIcon}
                     label="复制链接"
                     tone="ghost"
                     disabled={!share.m3u8_url}
@@ -349,8 +355,11 @@ function PlazaDetail() {
           </If>
         </View>
         <View class="flex-row items-center gap-2">
-          <PrimaryButton
+          <IconButton
+            testID="plaza-download-all"
+            icon={downloadIcon}
             label="下载全部"
+            tone="primary"
             disabled={plazaShares().length === 0}
             onPress={() => downloadPlazaCourse()}
           />
@@ -492,7 +501,7 @@ function PlazaCoursesTable() {
             testID="plaza-back-to-top"
             accessibilityLabel="回到顶部"
             onPress={() => tableRef?.scrollToRow(0, true)}
-            class="h-10 w-10 items-center justify-center rounded-full bg-red-700 shadow-lg hover:bg-red-800 active:bg-red-800 dark:bg-red-400 dark:hover:bg-red-300 dark:active:bg-red-300"
+            class="h-10 w-10 items-center justify-center rounded-full bg-red-700 shadow-lg hover:bg-red-800 active:bg-red-800 dark:bg-red-500 dark:hover:bg-red-300 dark:active:bg-red-300"
           >
             <Image src={arrowUpIcon} class="size-5 tint-white dark:tint-stone-950" />
           </Button>
@@ -578,12 +587,15 @@ function PlazaGrid() {
               onSubmit={() => void refreshPlaza()}
               placeholder="搜索课程或教师"
               returnKeyType="search"
-              class={`${C.input} pr-16`}
+              class={`${C.input} pr-10`}
               style={{ height: 32 }}
             />
-            <PrimaryButton
+            <IconButton
+              testID="plaza-search-submit"
+              icon={searchIcon}
               label="搜索"
-              class="absolute right-[2px] top-[2px] h-7 px-2.5"
+              tone="primary"
+              class="absolute right-[2px] top-[2px] h-7 w-7 px-0"
               onPress={() => void refreshPlaza()}
             />
           </View>
@@ -600,7 +612,7 @@ function PlazaGrid() {
               >
                 <Image
                   src={layoutGridIcon}
-                  class="size-4 tint-stone-600 dark:tint-stone-300 group-aria-pressed:tint-red-700 dark:group-aria-pressed:tint-red-400"
+                  class="size-4 tint-stone-600 dark:tint-stone-300 group-aria-pressed:tint-red-700 dark:group-aria-pressed:tint-red-500"
                 />
               </Toggle>
               <Toggle
@@ -614,7 +626,7 @@ function PlazaGrid() {
               >
                 <Image
                   src={tableIcon}
-                  class="size-4 tint-stone-600 dark:tint-stone-300 group-aria-pressed:tint-red-700 dark:group-aria-pressed:tint-red-400"
+                  class="size-4 tint-stone-600 dark:tint-stone-300 group-aria-pressed:tint-red-700 dark:group-aria-pressed:tint-red-500"
                 />
               </Toggle>
             </ToggleGroup>
@@ -690,7 +702,7 @@ function PlazaGrid() {
             testID="plaza-back-to-top"
             accessibilityLabel="回到顶部"
             onPress={() => listRef?.scrollToOffset({ offset: 0, animated: true })}
-            class="h-10 w-10 items-center justify-center rounded-full bg-red-700 shadow-lg hover:bg-red-800 active:bg-red-800 dark:bg-red-400 dark:hover:bg-red-300 dark:active:bg-red-300"
+            class="h-10 w-10 items-center justify-center rounded-full bg-red-700 shadow-lg hover:bg-red-800 active:bg-red-800 dark:bg-red-500 dark:hover:bg-red-300 dark:active:bg-red-300"
           >
             <Image src={arrowUpIcon} class="size-5 tint-white dark:tint-stone-950" />
           </Button>

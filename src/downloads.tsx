@@ -28,7 +28,7 @@ function stateColor(task: DownloadTask): string {
     case "queued":
       return "text-stone-500 dark:text-stone-400";
     case "downloading":
-      return "text-red-700 dark:text-red-400";
+      return "text-red-700 dark:text-red-500";
     case "paused":
       return "text-amber-700 dark:text-amber-300";
     case "merging":
@@ -38,14 +38,14 @@ function stateColor(task: DownloadTask): string {
     case "skipped":
       return "text-stone-500 dark:text-stone-400";
     case "failed":
-      return "text-red-600 dark:text-red-400";
+      return "text-red-600 dark:text-red-500";
   }
 }
 
 function stateFill(task: DownloadTask): string {
   switch (task.state) {
     case "downloading":
-      return "bg-red-700 dark:bg-red-400";
+      return "bg-red-700 dark:bg-red-500";
     case "paused":
     case "merging":
       return "bg-amber-700 dark:bg-amber-300";
@@ -53,7 +53,7 @@ function stateFill(task: DownloadTask): string {
     case "skipped":
       return "bg-green-700 dark:bg-green-400";
     case "failed":
-      return "bg-red-600 dark:bg-red-400";
+      return "bg-red-600 dark:bg-red-500";
     default:
       return "bg-stone-500 dark:bg-stone-400";
   }

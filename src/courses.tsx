@@ -1,6 +1,9 @@
 import { Image, List, signal, Text, View } from "nsh";
 import { Button, DataTable, Tree, type DataTableColumn, type TreeItem } from "nsh/base";
+import checkIcon from "../assets/icons/check.svg";
 import chevronIcon from "../assets/icons/chevron-right.svg";
+import downloadIcon from "../assets/icons/download.svg";
+import refreshIcon from "../assets/icons/refresh-cw.svg";
 import settingsIcon from "../assets/icons/settings.svg";
 import type { Course, Replay } from "./api";
 import { replayIdentity } from "./api";
@@ -45,8 +48,8 @@ import {
   C,
   EmptyState,
   GhostButton,
+  IconButton,
   LoadingLine,
-  PrimaryButton,
   SecondaryButton,
   SmallButton,
 } from "./ui";
@@ -137,7 +140,7 @@ function ReplayTable(props: { rows: () => Replay[]; emptyText?: string; loading?
     props.loading?.() ? (
       <View />
     ) : (
-      <Text class="text-sm text-red-600 dark:text-red-400">
+      <Text class="text-sm text-red-600 dark:text-red-500">
         {props.emptyText ?? "没有解析到回放。"}
       </Text>
     );
@@ -185,9 +188,10 @@ function ReplayTable(props: { rows: () => Replay[]; emptyText?: string; loading?
                     tone="ghost"
                     onPress={() => void previewReplay(replay)}
                   />
-                  <SmallButton
+                  <IconButton
+                    testID={`replay-download-${cell.row}`}
+                    icon={state.label === "已下载" ? checkIcon : downloadIcon}
                     label={state.label}
-                    tone={state.tone}
                     disabled={state.disabled}
                     onPress={() => void enqueueReplays([replay])}
                   />
@@ -335,7 +339,7 @@ export function CoursesSidebar() {
         <Text
           class={
             plazaSelected()
-              ? "text-sm font-semibold text-red-700 dark:text-red-400"
+              ? "text-sm font-semibold text-red-700 dark:text-red-500"
               : "text-sm text-stone-900 dark:text-stone-200"
           }
         >
@@ -358,7 +362,7 @@ export function CoursesSidebar() {
         accessibilityLabel="课程"
         class="flex-1 min-h-0"
         listClass="p-1"
-        itemClass="group h-8 rounded-md hover:bg-stone-100 active:bg-stone-200 selected:bg-red-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 dark:selected:bg-red-950/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-700 dark:focus-visible:outline-red-400 disabled:opacity-50"
+        itemClass="group h-8 rounded-md hover:bg-stone-100 active:bg-stone-200 selected:bg-red-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 dark:selected:bg-red-950/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-700 dark:focus-visible:outline-red-500 disabled:opacity-50"
         renderItem={(entry) => {
           const isSection = entry.depth === 0;
           const paddingLeft = entry.folder ? (isSection ? 8 : 24) : 46;
@@ -377,7 +381,7 @@ export function CoursesSidebar() {
                 class={
                   isSection
                     ? "flex-1 text-[13px] font-medium text-stone-500 dark:text-stone-400"
-                    : "flex-1 text-sm text-stone-900 dark:text-stone-200 group-selected:font-semibold group-selected:text-red-700 dark:group-selected:text-red-400"
+                    : "flex-1 text-sm text-stone-900 dark:text-stone-200 group-selected:font-semibold group-selected:text-red-700 dark:group-selected:text-red-500"
                 }
                 style={{ numberOfLines: 1 }}
               >
@@ -420,7 +424,7 @@ export function CoursesSidebar() {
             src={settingsIcon}
             class={
               settingsSelected()
-                ? "size-4 tint-red-700 dark:tint-red-400"
+                ? "size-4 tint-red-700 dark:tint-red-500"
                 : "size-4 tint-stone-500 dark:tint-stone-400"
             }
           />
@@ -462,9 +466,17 @@ function FavoritePane() {
           <Text class={`text-sm ${C.muted}`}>{`${list().length} 条回放`}</Text>
         </View>
         <View class="flex-row items-center gap-2">
-          <SecondaryButton label="刷新" onPress={() => void loadFavorites()} />
-          <PrimaryButton
+          <IconButton
+            icon={refreshIcon}
+            label="刷新"
+            tone="secondary"
+            onPress={() => void loadFavorites()}
+          />
+          <IconButton
+            testID="download-all"
+            icon={downloadIcon}
             label="下载全部"
+            tone="primary"
             disabled={pending().length === 0}
             onPress={() => void enqueueReplays(pending())}
           />
@@ -494,9 +506,17 @@ function SelectedCoursePane(props: { course: () => Course }) {
           </If>
         </View>
         <View class="flex-row items-center gap-2">
-          <SecondaryButton label="刷新" onPress={() => void refreshReplays()} />
-          <PrimaryButton
+          <IconButton
+            icon={refreshIcon}
+            label="刷新"
+            tone="secondary"
+            onPress={() => void refreshReplays()}
+          />
+          <IconButton
+            testID="download-all"
+            icon={downloadIcon}
             label="下载全部"
+            tone="primary"
             disabled={pending().length === 0}
             onPress={() => void enqueueReplays(pending())}
           />
@@ -582,10 +602,11 @@ function MobileReplayCard(props: { replay: Replay }) {
       </View>
       <View class="flex-row items-center justify-end gap-2">
         <SmallButton label="预览" tone="ghost" onPress={() => void previewReplay(props.replay)} />
-        <SmallButton
+        <IconButton
+          icon={state.label === "已下载" ? checkIcon : downloadIcon}
           label={state.label}
-          tone={state.tone}
           disabled={state.disabled}
+          class="h-[30px] w-[30px]"
           onPress={() => void enqueueReplays([props.replay])}
         />
       </View>
@@ -613,11 +634,20 @@ function MobileFavoriteDetail() {
           </View>
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
-          <SmallButton label="刷新" onPress={() => void loadFavorites()} />
-          <SmallButton
+          <IconButton
+            icon={refreshIcon}
+            label="刷新"
+            tone="secondary"
+            class="h-[30px] w-[30px]"
+            onPress={() => void loadFavorites()}
+          />
+          <IconButton
+            testID="download-all"
+            icon={downloadIcon}
             label="下载全部"
             tone="primary"
             disabled={pending().length === 0}
+            class="h-[30px] w-[30px]"
             onPress={() => void enqueueReplays(pending())}
           />
         </View>
@@ -669,11 +699,20 @@ function MobileCourseDetail(props: { course: () => Course }) {
             label={isStarred(props.course().key, props.course().name) ? "★" : "☆"}
             onPress={() => void toggleStar(props.course().key, props.course().name)}
           />
-          <SmallButton label="刷新" onPress={() => void refreshReplays()} />
-          <SmallButton
+          <IconButton
+            icon={refreshIcon}
+            label="刷新"
+            tone="secondary"
+            class="h-[30px] w-[30px]"
+            onPress={() => void refreshReplays()}
+          />
+          <IconButton
+            testID="download-all"
+            icon={downloadIcon}
             label="下载全部"
             tone="primary"
             disabled={pending().length === 0}
+            class="h-[30px] w-[30px]"
             onPress={() => void enqueueReplays(pending())}
           />
           <SmallButton label="发布到广场" onPress={() => void shareCurrentCourse()} />
@@ -713,14 +752,26 @@ function MobileCourseList() {
               <Text class="text-base font-semibold text-stone-900 dark:text-stone-200">
                 我的课程
               </Text>
-              <SmallButton label="刷新" onPress={() => void loadCourses()} />
+              <IconButton
+                icon={refreshIcon}
+                label="刷新"
+                tone="secondary"
+                class="h-[30px] w-[30px]"
+                onPress={() => void loadCourses()}
+              />
             </View>
           }
           footer={
             <View class="gap-2 pt-3">
               <View class="flex-row items-center justify-between">
                 <Text class="text-sm font-semibold text-stone-900 dark:text-stone-200">关注</Text>
-                <SmallButton label="刷新" onPress={() => void loadFavorites()} />
+                <IconButton
+                  icon={refreshIcon}
+                  label="刷新"
+                  tone="secondary"
+                  class="h-[30px] w-[30px]"
+                  onPress={() => void loadFavorites()}
+                />
               </View>
               <If
                 when={favs().length > 0}

@@ -37,7 +37,7 @@ test("courses view shows replays on a phone layout", async () => {
   });
   await app.waitFor("text:第1讲 绪论");
   expect(app.texts()).toContain("示例课程：数据结构");
-  expect(app.texts()).toContain("下载全部");
+  await app.waitFor("id:download-all");
   expect(app.texts()).toContain("发布到广场");
   await app.press("text:‹ 课程");
   await app.waitFor("text:我的课程");
@@ -59,7 +59,7 @@ test("plaza filters and detail render", async () => {
   expect(app.texts()).toContain("全部学院");
   expect(app.texts()).toContain("全部课表");
   await app.press("id:plaza-open-mock-course-1");
-  await app.waitFor("text:复制链接");
+  await app.waitFor("id:plaza-copy-link-0");
   expect(app.texts()).toContain("第1讲 绪论");
   await app.press("id:sidebar-plaza");
   await app.waitFor("text:全部学期");
@@ -121,7 +121,6 @@ test("settings screen exposes configuration and about", async () => {
   await app.press("id:nav-settings");
   await app.waitFor("text:设置");
   expect(app.texts()).toContain("主题");
-  expect(app.texts()).toContain("保存设置");
   expect(app.texts()).toContain("退出登录");
   expect(app.texts()).toContain("当前使用：/usr/bin/ffmpeg");
 });

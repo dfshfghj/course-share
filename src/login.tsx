@@ -208,7 +208,7 @@ export function LoginScreen() {
           <VerificationPanel />
         </If>
         <If when={authError()}>
-          <Text class="text-sm text-red-600 dark:text-red-400">{authError() ?? ""}</Text>
+          <Text class="text-sm text-red-600 dark:text-red-500">{authError() ?? ""}</Text>
         </If>
       </View>
     </View>

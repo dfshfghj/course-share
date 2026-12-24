@@ -7,6 +7,7 @@ mod blackboard;
 mod bridge;
 mod config;
 mod cookies;
+mod dialog;
 mod download;
 mod download_manager;
 mod ffmpeg;

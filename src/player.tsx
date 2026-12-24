@@ -1,4 +1,5 @@
 import { signal, Storage, Text, Video, View, type VideoRef } from "nsh";
+import xIcon from "../assets/icons/x.svg";
 import {
   closePlayer,
   openPlayerInBrowser,
@@ -6,7 +7,7 @@ import {
   showToast,
   type PlayerState,
 } from "./store";
-import { GhostButton, PrimaryButton } from "./ui";
+import { GhostButton, IconButton, PrimaryButton } from "./ui";
 
 const playbackKey = (key: string) => `playback:${key}`;
 
@@ -93,10 +94,11 @@ function PlayerView(props: { state: () => PlayerState }) {
               textClass="text-slate-100"
               onPress={handleBrowser}
             />
-            <GhostButton
+            <IconButton
               testID="player-close"
+              icon={xIcon}
+              iconClass="size-4 tint-slate-100"
               label="关闭"
-              textClass="text-slate-100"
               onPress={handleClose}
             />
           </View>
@@ -143,9 +145,10 @@ function PlayerView(props: { state: () => PlayerState }) {
               <Text class="text-center text-sm text-slate-400">{failed() ?? ""}</Text>
               <View class="flex-row items-center gap-2">
                 <PrimaryButton label="用浏览器打开" onPress={handleBrowser} />
-                <GhostButton
+                <IconButton
+                  icon={xIcon}
+                  iconClass="size-4 tint-slate-100"
                   label="关闭"
-                  textClass="text-slate-100"
                   onPress={handleClose}
                 />
               </View>

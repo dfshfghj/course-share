@@ -1,4 +1,4 @@
-import { Text, View, type JSX } from "nsh";
+import { Image, Text, View, type ImageAsset, type JSX } from "nsh";
 import { Button } from "nsh/base";
 import type { ToastMessage } from "./store";
 
@@ -12,7 +12,7 @@ export const C = {
   input:
     "w-full rounded-md border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 text-sm text-stone-900 dark:text-stone-200 placeholder:text-stone-400 dark:placeholder:text-stone-500",
   btnPrimary:
-    "h-8 items-center justify-center rounded-md bg-red-700 px-3 hover:bg-red-800 active:bg-red-800 disabled:opacity-40 dark:bg-red-400 dark:hover:bg-red-300 dark:active:bg-red-300",
+    "h-8 items-center justify-center rounded-md bg-red-700 px-3 hover:bg-red-800 active:bg-red-800 disabled:opacity-40 dark:bg-red-500 dark:hover:bg-red-300 dark:active:bg-red-300",
   btnPrimaryText: "text-sm font-medium text-white dark:text-stone-950",
   btnSecondary:
     "h-8 items-center justify-center rounded-md border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40",
@@ -24,7 +24,7 @@ export const C = {
     "h-8 items-center justify-center rounded-md bg-amber-700 px-3 hover:bg-amber-800 active:bg-amber-800 disabled:opacity-40 dark:bg-amber-300 dark:hover:bg-amber-400 dark:active:bg-amber-400",
   btnWarnText: "text-sm font-medium text-white dark:text-amber-950",
   btnDanger:
-    "h-8 items-center justify-center rounded-md bg-red-600 px-3 hover:bg-red-700 active:bg-red-700 disabled:opacity-40 dark:bg-red-400 dark:hover:bg-red-500 dark:active:bg-red-500",
+    "h-8 items-center justify-center rounded-md bg-red-600 px-3 hover:bg-red-700 active:bg-red-700 disabled:opacity-40 dark:bg-red-500 dark:hover:bg-red-500 dark:active:bg-red-500",
   btnDangerText: "text-sm font-medium text-white dark:text-red-950",
 };
 
@@ -137,13 +137,13 @@ export function SmallButton(props: {
   const tone = props.tone ?? "secondary";
   const cls =
     tone === "primary"
-      ? "h-[30px] items-center justify-center rounded-md bg-red-700 px-2.5 hover:bg-red-800 active:bg-red-800 disabled:opacity-40 dark:bg-red-400 dark:hover:bg-red-300 dark:active:bg-red-300"
+      ? "h-[30px] items-center justify-center rounded-md bg-red-700 px-2.5 hover:bg-red-800 active:bg-red-800 disabled:opacity-40 dark:bg-red-500 dark:hover:bg-red-300 dark:active:bg-red-300"
       : tone === "success"
         ? "h-[30px] items-center justify-center rounded-md bg-green-700 px-2.5 hover:bg-green-800 disabled:opacity-40 dark:bg-green-400 dark:hover:bg-green-500"
         : tone === "warn"
           ? "h-[30px] items-center justify-center rounded-md bg-amber-700 px-2.5 hover:bg-amber-800 disabled:opacity-40 dark:bg-amber-300 dark:hover:bg-amber-400"
           : tone === "danger"
-            ? "h-[30px] items-center justify-center rounded-md bg-red-600 px-2.5 hover:bg-red-700 active:bg-red-700 disabled:opacity-40 dark:bg-red-400 dark:hover:bg-red-500"
+            ? "h-[30px] items-center justify-center rounded-md bg-red-600 px-2.5 hover:bg-red-700 active:bg-red-700 disabled:opacity-40 dark:bg-red-500 dark:hover:bg-red-500"
             : tone === "ghost"
               ? "h-[30px] items-center justify-center rounded-md px-2 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40"
               : "h-[30px] items-center justify-center rounded-md border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-2.5 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40";
@@ -162,6 +162,46 @@ export function SmallButton(props: {
   );
 }
 
+export function IconButton(props: {
+  icon: ImageAsset;
+  label: string;
+  onPress: () => void;
+  tone?: "primary" | "secondary" | "ghost" | "success" | "warn" | "danger";
+  disabled?: boolean;
+  testID?: string;
+  class?: string;
+  iconClass?: string;
+}) {
+  const tone = props.tone ?? "ghost";
+  const bg =
+    tone === "primary"
+      ? "bg-red-700 hover:bg-red-800 active:bg-red-800 disabled:opacity-40 dark:bg-red-500 dark:hover:bg-red-300 dark:active:bg-red-300"
+      : tone === "success"
+        ? "bg-green-700 hover:bg-green-800 disabled:opacity-40 dark:bg-green-400 dark:hover:bg-green-500"
+        : tone === "warn"
+          ? "bg-amber-700 hover:bg-amber-800 disabled:opacity-40 dark:bg-amber-300 dark:hover:bg-amber-400"
+          : tone === "danger"
+            ? "bg-red-600 hover:bg-red-700 disabled:opacity-40 dark:bg-red-500 dark:hover:bg-red-500"
+            : tone === "secondary"
+              ? "border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40"
+              : "hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 disabled:opacity-40";
+  const filled = tone === "primary" || tone === "success" || tone === "warn" || tone === "danger";
+  const defaultIcon = filled
+    ? "size-4 tint-white dark:tint-stone-950"
+    : "size-4 tint-stone-600 dark:tint-stone-300";
+  return (
+    <Button
+      testID={props.testID}
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      disabled={props.disabled}
+      class={`h-8 w-8 items-center justify-center rounded-md ${bg} ${props.class ?? ""}`}
+    >
+      <Image src={props.icon} class={props.iconClass ?? defaultIcon} />
+    </Button>
+  );
+}
+
 export function Badge(props: { label: string; tone?: "gray" | "blue" | "green" | "amber" | "red" }) {
   const tone = props.tone ?? "gray";
   const cls =
@@ -176,13 +216,13 @@ export function Badge(props: { label: string; tone?: "gray" | "blue" | "green" |
             : "rounded-full bg-stone-100 dark:bg-stone-800 px-2 py-0.5";
   const text =
     tone === "blue"
-      ? "text-[11px] font-medium text-red-700 dark:text-red-400"
+      ? "text-[11px] font-medium text-red-700 dark:text-red-500"
       : tone === "green"
         ? "text-[11px] font-medium text-green-700 dark:text-green-400"
         : tone === "amber"
           ? "text-[11px] font-medium text-amber-700 dark:text-amber-300"
           : tone === "red"
-            ? "text-[11px] font-medium text-red-600 dark:text-red-400"
+            ? "text-[11px] font-medium text-red-600 dark:text-red-500"
             : "text-[11px] font-medium text-stone-500 dark:text-stone-400";
   return (
     <View class={cls}>
@@ -210,8 +250,8 @@ export function ProgressBar(props: { value: number; tone?: "blue" | "green" | "a
       : tone === "amber"
         ? "bg-amber-700 dark:bg-amber-300"
         : tone === "red"
-          ? "bg-red-600 dark:bg-red-400"
-          : "bg-red-700 dark:bg-red-400";
+          ? "bg-red-600 dark:bg-red-500"
+          : "bg-red-700 dark:bg-red-500";
   return (
     <View class="h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
       <View class={`h-full rounded-full ${fill}`} style={{ width: `${clamped * 100}%` }} />

@@ -2,6 +2,7 @@ import { Image, mount, Text, View, windowSize } from "nsh";
 import { Button, TitleBar } from "nsh/base";
 import { Window } from "nsh/desktop";
 import arrowLeftIcon from "./assets/icons/arrow-left.svg";
+import xIcon from "./assets/icons/x.svg";
 import arrowRightIcon from "./assets/icons/arrow-right.svg";
 import { LoginScreen, VerificationPanel } from "./src/login";
 import { CoursesPane, CoursesScreen, CoursesSidebar } from "./src/courses";
@@ -32,7 +33,7 @@ import {
   version,
   type Tab,
 } from "./src/store";
-import { C, GhostButton, PrimaryButton, ToastView } from "./src/ui";
+import { C, GhostButton, IconButton, PrimaryButton, ToastView } from "./src/ui";
 
 function navItems(): { value: Tab; label: string; mark: string }[] {
   return [
@@ -76,7 +77,7 @@ function MobileTab(props: { value: Tab; label: string; mark: string; badge?: num
         <Text
           class={
             active()
-              ? "text-base text-red-700 dark:text-red-400"
+              ? "text-base text-red-700 dark:text-red-500"
               : "text-base text-stone-500 dark:text-stone-400"
           }
         >
@@ -91,7 +92,7 @@ function MobileTab(props: { value: Tab; label: string; mark: string; badge?: num
       <Text
         class={
           active()
-            ? "text-[11px] font-semibold text-red-700 dark:text-red-400"
+            ? "text-[11px] font-semibold text-red-700 dark:text-red-500"
             : "text-[11px] font-medium text-stone-500 dark:text-stone-400"
         }
       >
@@ -162,7 +163,13 @@ function UpdateBanner() {
               <Text class="font-semibold text-stone-900 dark:text-stone-200">
                 {`发现新版本 ${info().version}`}
               </Text>
-              <GhostButton label="✕" class="h-7 px-1.5" onPress={dismissUpdate} />
+              <IconButton
+                icon={xIcon}
+                label="关闭"
+                tone="ghost"
+                class="h-7 w-7"
+                onPress={dismissUpdate}
+              />
             </View>
             <Text class={`text-sm ${C.muted}`}>{`当前版本 v${version()}`}</Text>
             <View class="flex-row items-center justify-end gap-2">
@@ -189,7 +196,7 @@ function App() {
     <View class={`flex-1 flex-col ${C.screen}`}>
       <TitleRow />
 
-      <View class="flex-1 min-h-0">
+      <View class="relative flex-1 min-h-0">
         <If
           when={booting()}
           else={
@@ -199,7 +206,7 @@ function App() {
                   <Text class="text-base font-semibold text-stone-900 dark:text-stone-200">
                     启动失败
                   </Text>
-                  <Text class="text-center text-xs text-red-600 dark:text-red-400">
+                  <Text class="text-center text-xs text-red-600 dark:text-red-500">
                     {error()}
                   </Text>
                   <PrimaryButton label="重试" onPress={() => void boot()} />
@@ -277,11 +284,11 @@ function App() {
             </View>
           </If>
         </If>
+        <PlayerModal />
       </View>
 
       <ToastView toast={toast()} />
       <ChallengeModal />
-      <PlayerModal />
       <UpdateBanner />
     </View>
   );
