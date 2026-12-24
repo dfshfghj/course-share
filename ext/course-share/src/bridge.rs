@@ -108,19 +108,6 @@ fn state() -> &'static Mutex<Bridge> {
 }
 
 pub fn dispatch(route: &str, body: &str) -> Result<String, String> {
-    if route == "/dialog/pick_folder" || route == "/dialog/pick_file" {
-        let picked = if route == "/dialog/pick_folder" {
-            crate::dialog::pick_folder()
-        } else {
-            crate::dialog::pick_file()
-        };
-        let response = match picked {
-            Ok(path) => json!({ "path": path }),
-            Err(error) => return Err(format!("{error:#}")),
-        };
-        return serde_json::to_string(&response)
-            .map_err(|error| format!("encode response: {error}"));
-    }
     let value: Value = if body.trim().is_empty() {
         Value::Null
     } else {

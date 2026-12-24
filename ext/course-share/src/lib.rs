@@ -29,6 +29,11 @@ pub struct Native;
 impl Native {
     /// Dispatches one JSON request; resolves with a JSON response string.
     pub async fn request(route: String, body: String) -> Result<String, String> {
+        if route == "/dialog/pick_folder" || route == "/dialog/pick_file" {
+            return crate::dialog::pick(&route)
+                .await
+                .map_err(|error| format!("{error:#}"));
+        }
         match blocking(move || bridge::dispatch(&route, &body)).await {
             Ok(result) => result,
             Err(error) => Err(format!("native task failed: {error}")),
