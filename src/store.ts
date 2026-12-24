@@ -114,13 +114,11 @@ export function applyTheme(mode: ThemeMode) {
 export interface NavState {
   tab: Tab;
   courseKey: string | null;
-  favoriteKey: string | null;
   plazaKey: string | null;
 }
 
 export const tab = signal<Tab>("courses");
 export const selectedCourse = signal<Course | null>(null);
-export const selectedFavoriteKey = signal<string | null>(null);
 export const coursesCollapsed = signal(false);
 export const favoritesCollapsed = signal(true);
 export const collapsedTerms = signal<string[]>([]);
@@ -139,18 +137,12 @@ function currentNav(): NavState {
   return {
     tab: tab(),
     courseKey: selectedCourse()?.key ?? null,
-    favoriteKey: selectedFavoriteKey(),
     plazaKey: plazaSelected()?.key ?? null,
   };
 }
 
 function sameNav(a: NavState, b: NavState): boolean {
-  return (
-    a.tab === b.tab &&
-    a.courseKey === b.courseKey &&
-    a.favoriteKey === b.favoriteKey &&
-    a.plazaKey === b.plazaKey
-  );
+  return a.tab === b.tab && a.courseKey === b.courseKey && a.plazaKey === b.plazaKey;
 }
 
 function navigateTo(next: NavState) {
@@ -171,12 +163,6 @@ function navigateTo(next: NavState) {
 function applyNav(state: NavState) {
   tab.set(state.tab);
   if (state.tab === "courses") {
-    if (state.favoriteKey !== null) {
-      selectedFavoriteKey.set(state.favoriteKey);
-      if (favoriteGroups().length === 0 && !favoritesLoading()) void loadFavorites();
-      return;
-    }
-    selectedFavoriteKey.set(null);
     const course = state.courseKey
       ? courses().find((item) => item.key === state.courseKey) ?? null
       : null;
@@ -194,7 +180,7 @@ function applyNav(state: NavState) {
   }
   if (state.tab === "plaza") {
     if (state.plazaKey !== null) {
-      const group = plazaCourses().find((item) => item.key === state.plazaKey) ?? null;
+      const group = resolvePlazaGroup(state.plazaKey);
       if (!group) {
         clearPlazaSelection();
         return;
@@ -229,7 +215,7 @@ export function switchTab(value: Tab) {
 }
 
 export function backToCoursesList() {
-  navigateTo({ tab: "courses", courseKey: null, favoriteKey: null, plazaKey: null });
+  navigateTo({ tab: "courses", courseKey: null, plazaKey: null });
 }
 
 // ── Courses ───────────────────────────────────────────────────────────────
@@ -239,6 +225,12 @@ export const replays = signal<Replay[]>([]);
 export const replaysLoading = signal(false);
 export const replaysLoadingLabel = signal("正在加载回放…");
 export const starredCourses = signal<string[]>([]);
+export interface StarredCourseMeta {
+  name: string;
+  term: string;
+  teacher: string;
+}
+export const starredMeta = signal<Record<string, StarredCourseMeta>>({});
 export const favoriteGroups = signal<FavoriteGroup[]>([]);
 export const favoritesLoading = signal(false);
 
@@ -741,8 +733,8 @@ export async function logout() {
   }
   void Storage.removeItem(DOWNLOAD_TASKS_KEY).catch(() => {});
   selectedCourse.set(null);
-  selectedFavoriteKey.set(null);
   favoriteGroups.set([]);
+  starredMeta.set({});
   plazaCourses.set([]);
   plazaShares.set([]);
   plazaSelected.set(null);
@@ -812,14 +804,13 @@ export async function loadReplays(course: Course) {
 }
 
 async function showCourse(course: Course) {
-  selectedFavoriteKey.set(null);
   selectedCourse.set(course);
   replays.set([]);
   await loadReplays(course);
 }
 
 export function selectCourse(course: Course) {
-  navigateTo({ ...currentNav(), tab: "courses", courseKey: course.key, favoriteKey: null, plazaKey: null });
+  navigateTo({ ...currentNav(), tab: "courses", courseKey: course.key, plazaKey: null });
 }
 
 export function openPlaza() {
@@ -897,6 +888,7 @@ export function favoriteCourses(): FavoriteCourseEntry[] {
     if (!entries.some((existing) => existing.key === entry.key)) entries.push(entry);
   };
   for (const group of favoriteGroups()) {
+    if (!isStarred(group.key, group.courseName)) continue;
     push({
       key: group.key,
       name: group.courseName,
@@ -907,6 +899,11 @@ export function favoriteCourses(): FavoriteCourseEntry[] {
   for (const course of courses()) {
     if (isStarred(course.key, course.name)) {
       push({ key: course.key, name: course.name, term: course.term, teacher: course.teacher });
+    }
+  }
+  for (const [key, meta] of Object.entries(starredMeta())) {
+    if (isStarred(key, meta.name)) {
+      push({ key, name: meta.name, term: meta.term, teacher: meta.teacher });
     }
   }
   const idNames = new Set(
@@ -927,48 +924,161 @@ export function isStarred(key: string, name: string): boolean {
   return list.includes(key) || list.includes(name.trim());
 }
 
-export async function toggleStar(key: string, name: string) {
-  try {
-    const result = await rpc<{ starred: boolean; starredCourses: string[] }>("/star/toggle", {
-      key,
-      name,
-    });
-    starredCourses.set(result.starredCourses);
-    config.update((current) => ({ ...current, starred_courses: result.starredCourses }));
-    showToast(result.starred ? "已收藏课程" : "已取消收藏", "success");
-    if (!result.starred && selectedFavoriteKey() === key) {
-      selectedFavoriteKey.set(null);
-    }
-  } catch (error) {
-    showToast(errorMessage(error), "error");
+interface StarSyncEntry {
+  key: string;
+  name: string;
+  desired: boolean;
+  version: number;
+  running: boolean;
+}
+
+const starSyncs = new Map<string, StarSyncEntry>();
+let favoritesRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+let favoritesRequestSeq = 0;
+let favoritesRefreshQueued = false;
+
+function applyStarredLocally(key: string, name: string, nextStarred: boolean) {
+  const trimmed = name.trim();
+  let next = starredCourses().filter((entry) => entry !== key && entry !== trimmed);
+  if (nextStarred && key) next.push(key);
+  next.sort();
+  starredCourses.set(next);
+  config.update((current) => ({ ...current, starred_courses: next }));
+}
+
+function scheduleFavoritesRefresh(delay = 200) {
+  if (favoritesRefreshTimer) clearTimeout(favoritesRefreshTimer);
+  favoritesRefreshTimer = setTimeout(() => {
+    favoritesRefreshTimer = null;
+    void loadFavorites();
+  }, delay);
+}
+
+function enqueueStarSync(key: string, name: string, desired: boolean) {
+  const id = key || name;
+  const existing = starSyncs.get(id);
+  if (existing) {
+    existing.key = key;
+    existing.name = name;
+    existing.desired = desired;
+    existing.version += 1;
+    return;
   }
+  const entry: StarSyncEntry = { key, name, desired, version: 1, running: false };
+  starSyncs.set(id, entry);
+  void runStarSync(id, entry);
+}
+
+async function runStarSync(id: string, entry: StarSyncEntry) {
+  entry.running = true;
+  try {
+    while (true) {
+      const version = entry.version;
+      const desired = entry.desired;
+      try {
+        await rpc<{ starred: boolean; starredCourses: string[] }>("/star/toggle", {
+          key: entry.key,
+          name: entry.name,
+          starred: desired,
+        });
+      } catch (error) {
+        if (entry.version !== version) continue;
+        applyStarredLocally(entry.key, entry.name, !desired);
+        showToast(errorMessage(error), "error");
+        break;
+      }
+      if (entry.version !== version) continue;
+      scheduleFavoritesRefresh(120);
+      break;
+    }
+  } finally {
+    entry.running = false;
+    if (starSyncs.get(id) === entry) starSyncs.delete(id);
+  }
+}
+
+export function toggleStar(
+  key: string,
+  name: string,
+  meta?: { term?: string; teacher?: string },
+) {
+  const trimmedName = name.trim();
+  const before = starredCourses();
+  const wasStarred =
+    before.includes(key) || (trimmedName !== "" && before.includes(trimmedName));
+  const nextStarred = !wasStarred;
+  if (nextStarred && key) {
+    const previous = starredMeta()[key];
+    starredMeta.update((current) => ({
+      ...current,
+      [key]: {
+        name: trimmedName || previous?.name || "",
+        term: meta?.term ?? previous?.term ?? "",
+        teacher: meta?.teacher ?? previous?.teacher ?? "",
+      },
+    }));
+  }
+  applyStarredLocally(key, trimmedName, nextStarred);
+  showToast(nextStarred ? "已收藏课程" : "已取消收藏", "success");
+  enqueueStarSync(key, trimmedName, nextStarred);
 }
 
 export async function loadFavorites() {
+  if (favoritesLoading()) {
+    favoritesRefreshQueued = true;
+    return;
+  }
+  const seq = ++favoritesRequestSeq;
   favoritesLoading.set(true);
   try {
     const result = await rpc<{ groups: FavoriteGroup[] }>("/favorites/replays");
+    if (seq !== favoritesRequestSeq) return;
     favoriteGroups.set(result.groups);
-    const key = selectedFavoriteKey();
-    if (key && !result.groups.some((group) => group.key === key)) {
-      selectedFavoriteKey.set(null);
-    }
   } catch (error) {
+    if (seq !== favoritesRequestSeq) return;
     showToast(errorMessage(error), "error");
     statusText.set("分享加载失败");
   } finally {
-    favoritesLoading.set(false);
+    if (seq === favoritesRequestSeq) favoritesLoading.set(false);
+    if (favoritesRefreshQueued) {
+      favoritesRefreshQueued = false;
+      void loadFavorites();
+    }
   }
 }
 
-export function selectFavorite(key: string) {
-  navigateTo({ ...currentNav(), tab: "courses", favoriteKey: key, plazaKey: null });
+function favoriteCourseGroup(key: string): CourseGroup | null {
+  const entry = favoriteCourses().find((item) => item.key === key);
+  if (!entry) return null;
+  const group = favoriteGroups().find((item) => item.key === key);
+  return {
+    key,
+    course_id: key.startsWith("id:") ? key.slice("id:".length) : "",
+    course_name: entry.name,
+    teacher: entry.teacher,
+    term: entry.term,
+    count: group?.replays.length ?? 0,
+    downloads: 0,
+    college: "",
+    credits: "",
+    course_type: "",
+    schedule_type: "",
+  };
 }
 
-export function currentFavorite(): FavoriteGroup | null {
-  const key = selectedFavoriteKey();
-  if (!key) return null;
-  return favoriteGroups().find((group) => group.key === key) ?? null;
+function resolvePlazaGroup(key: string): CourseGroup | null {
+  const selected = plazaSelected();
+  if (selected && selected.key === key) return selected;
+  return plazaCourses().find((item) => item.key === key) ?? favoriteCourseGroup(key);
+}
+
+export function selectFavorite(key: string) {
+  const group = favoriteCourseGroup(key);
+  if (!group) {
+    showToast("该关注课程暂时没有可查看的回放", "info");
+    return;
+  }
+  openPlazaCourse(group);
 }
 
 export async function shareCurrentCourse() {
@@ -1080,6 +1190,9 @@ async function showPlazaCourse(group: CourseGroup) {
     });
     const current = plazaSelected();
     if (current && current.key === group.key) {
+      if (current.count !== result.shares.length) {
+        plazaSelected.set({ ...current, count: result.shares.length });
+      }
       plazaShares.set(result.shares);
     }
   } catch (error) {

@@ -13,14 +13,12 @@ import {
   courses,
   coursesCollapsed,
   coursesLoading,
-  currentFavorite,
   downloadTasks,
   enqueueReplays,
   favoriteCourses,
   favoriteGroups,
   favoritesCollapsed,
   favoritesLoading,
-  isStarred,
   loadCourses,
   loadFavorites,
   openPlaza,
@@ -33,7 +31,6 @@ import {
   selectCourse,
   selectFavorite,
   selectedCourse,
-  selectedFavoriteKey,
   shareCurrentCourse,
   signedIn,
   tab,
@@ -47,11 +44,11 @@ import {
 import {
   C,
   EmptyState,
-  GhostButton,
   IconButton,
   LoadingLine,
   SecondaryButton,
   SmallButton,
+  StarButton,
 } from "./ui";
 
 function replayTime(replay: Replay): string {
@@ -282,8 +279,6 @@ export function CoursesSidebar() {
 
   const selectedId = () => {
     if (tab() !== "courses") return null;
-    const favoriteKey = selectedFavoriteKey();
-    if (favoriteKey !== null) return `fav:${favoriteKey}`;
     const course = selectedCourse();
     return course ? `course:${course.key}` : null;
   };
@@ -392,6 +387,13 @@ export function CoursesSidebar() {
                   {countFor(entry.id)}
                 </Text>
               </If>
+              <If when={entry.id.startsWith("fav:")}>
+                <StarButton
+                  starred={() => true}
+                  class="h-6 w-6"
+                  onPress={() => void toggleStar(entry.id.slice("fav:".length), entry.label)}
+                />
+              </If>
             </View>
           );
         }}
@@ -435,61 +437,6 @@ export function CoursesSidebar() {
 }
 
 // ── Desktop content ───────────────────────────────────────────────────────
-function FavoritePane() {
-  const favoriteKey = () => selectedFavoriteKey();
-  const list = () => currentFavorite()?.replays ?? [];
-  const pending = () =>
-    list().filter((replay) => !isReplayDownloaded(replay) && !isReplayActive(replay));
-  const meta = () => {
-    const favorite = currentFavorite();
-    return [favorite?.term ?? "", favorite?.teacher ?? ""].filter((part) => part.trim() !== "");
-  };
-  const heading = () => {
-    const favorite = currentFavorite();
-    const key = favoriteKey() ?? "";
-    return favorite?.courseName ?? key.replace(/^(id|name):/, "");
-  };
-  const metaText = () => meta().join(" · ");
-
-  return (
-    <View class="flex-1 h-full min-w-0 flex-col">
-      <View
-        class={`h-20 flex-none flex-row items-center justify-between border-b px-5 py-4 ${C.border}`}
-      >
-        <View class="flex-row items-center gap-3">
-          <View class="flex-row items-center gap-3">
-            <Text class="text-xl font-bold text-stone-900 dark:text-stone-200">{heading()}</Text>
-            <If when={meta().length > 0}>
-              <Text class={`text-sm ${C.muted}`}>{metaText()}</Text>
-            </If>
-          </View>
-          <Text class={`text-sm ${C.muted}`}>{`${list().length} 条回放`}</Text>
-        </View>
-        <View class="flex-row items-center gap-2">
-          <IconButton
-            icon={refreshIcon}
-            label="刷新"
-            tone="secondary"
-            onPress={() => void loadFavorites()}
-          />
-          <IconButton
-            testID="download-all"
-            icon={downloadIcon}
-            label="下载全部"
-            tone="primary"
-            disabled={pending().length === 0}
-            onPress={() => void enqueueReplays(pending())}
-          />
-        </View>
-      </View>
-      <ReplayTable rows={list} loading={() => favoritesLoading()} emptyText="该收藏课程暂时没有可下载的回放。" />
-      <If when={favoritesLoading()}>
-        <LoadingLine label="正在加载收藏回放…" />
-      </If>
-    </View>
-  );
-}
-
 function SelectedCoursePane(props: { course: () => Course }) {
   const list = () => replays();
   const pending = () =>
@@ -538,21 +485,14 @@ function SelectedCoursePane(props: { course: () => Course }) {
 export function CoursesPane() {
   return (
     <If
-      when={selectedFavoriteKey() !== null}
+      when={selectedCourse()}
       else={
-        <If
-          when={selectedCourse()}
-          else={
-            <View class="flex-1 h-full items-center justify-center">
-              <Text class={`text-sm ${C.muted}`}>请选择左侧课程</Text>
-            </View>
-          }
-        >
-          {(course) => <SelectedCoursePane course={course} />}
-        </If>
+        <View class="flex-1 h-full items-center justify-center">
+          <Text class={`text-sm ${C.muted}`}>请选择左侧课程</Text>
+        </View>
       }
     >
-      <FavoritePane />
+      {(course) => <SelectedCoursePane course={course} />}
     </If>
   );
 }
@@ -614,64 +554,6 @@ function MobileReplayCard(props: { replay: Replay }) {
   );
 }
 
-function MobileFavoriteDetail() {
-  const list = () => currentFavorite()?.replays ?? [];
-  const pending = () =>
-    list().filter((replay) => !isReplayDownloaded(replay) && !isReplayActive(replay));
-  return (
-    <View class="flex-1">
-      <View class={`gap-2 border-b p-3 ${C.border} ${C.panel}`}>
-        <View class="flex-row items-center gap-2">
-          <SmallButton label="‹ 课程" onPress={backToCoursesList} />
-          <View class="flex-1 gap-0.5">
-            <Text
-              class="text-base font-semibold text-stone-900 dark:text-stone-200"
-              style={{ numberOfLines: 1 }}
-            >
-              {currentFavorite()?.courseName ?? ""}
-            </Text>
-            <Text class={`text-xs ${C.muted}`}>{`${list().length} 条回放`}</Text>
-          </View>
-        </View>
-        <View class="flex-row flex-wrap items-center gap-2">
-          <IconButton
-            icon={refreshIcon}
-            label="刷新"
-            tone="secondary"
-            class="h-[30px] w-[30px]"
-            onPress={() => void loadFavorites()}
-          />
-          <IconButton
-            testID="download-all"
-            icon={downloadIcon}
-            label="下载全部"
-            tone="primary"
-            disabled={pending().length === 0}
-            class="h-[30px] w-[30px]"
-            onPress={() => void enqueueReplays(pending())}
-          />
-        </View>
-      </View>
-      <If when={!favoritesLoading()} else={<LoadingLine label="正在加载收藏回放…" />}>
-        <If
-          when={list().length > 0}
-          else={<EmptyState title="该收藏课程暂时没有可下载的回放。" />}
-        >
-          <List
-            each={list()}
-            keyExtractor={(item: Replay) => replayIdentity(item)}
-            estimatedItemSize={110}
-            style={{ flex: 1 }}
-            contentStyle={{ padding: 12, gap: 8 }}
-          >
-            {(item) => <MobileReplayCard replay={item()} />}
-          </List>
-        </If>
-      </If>
-    </View>
-  );
-}
-
 function MobileCourseDetail(props: { course: () => Course }) {
   const list = () => replays();
   const pending = () =>
@@ -695,10 +577,6 @@ function MobileCourseDetail(props: { course: () => Course }) {
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text class={`text-xs ${C.muted}`}>{`${list().length} 条回放`}</Text>
-          <SmallButton
-            label={isStarred(props.course().key, props.course().name) ? "★" : "☆"}
-            onPress={() => void toggleStar(props.course().key, props.course().name)}
-          />
           <IconButton
             icon={refreshIcon}
             label="刷新"
@@ -805,18 +683,8 @@ function MobileCourseList() {
 
 export function CoursesScreen() {
   return (
-    <If
-      when={selectedFavoriteKey() !== null}
-      else={
-        <If
-          when={selectedCourse()}
-          else={<MobileCourseList />}
-        >
-          {(course) => <MobileCourseDetail course={course} />}
-        </If>
-      }
-    >
-      <MobileFavoriteDetail />
+    <If when={selectedCourse()} else={<MobileCourseList />}>
+      {(course) => <MobileCourseDetail course={course} />}
     </If>
   );
 }

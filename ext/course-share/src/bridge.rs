@@ -126,6 +126,22 @@ pub fn dispatch(route: &str, body: &str) -> Result<String, String> {
     } else {
         serde_json::from_str(body).map_err(|error| format!("invalid JSON body: {error}"))?
     };
+    if route == "/favorites/replays" {
+        let (backend, starred) = {
+            let st = state()
+                .lock()
+                .map_err(|_| "native state mutex poisoned".to_string())?;
+            (st.config.backend_url.clone(), st.config.starred_courses.clone())
+        };
+        let groups = fetch_favorite_groups(&backend, &starred)
+            .map_err(|error| format!("{error:#}"))?;
+        let mut st = state()
+            .lock()
+            .map_err(|_| "native state mutex poisoned".to_string())?;
+        let response = favorite_groups_value(&mut st, groups);
+        return serde_json::to_string(&response)
+            .map_err(|error| format!("encode response: {error}"));
+    }
     let mut st = state()
         .lock()
         .map_err(|_| "native state mutex poisoned".to_string())?;
@@ -619,17 +635,22 @@ fn toggle_star(st: &mut Bridge, body: &Value) -> Result<Value> {
     }
     let mut starred: HashSet<String> = st.config.starred_courses.iter().cloned().collect();
     let was_starred = starred.contains(&key) || starred.contains(name.trim());
+    let want = body
+        .get("starred")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(!was_starred);
     starred.remove(&key);
     starred.remove(name.trim());
-    if !was_starred && !key.is_empty() {
-        starred.insert(key);
+    if want && !key.is_empty() {
+        starred.insert(key.clone());
     }
+    let now_starred = starred.contains(&key) || starred.contains(name.trim());
     let mut list: Vec<String> = starred.into_iter().collect();
     list.sort();
     st.config.starred_courses = list;
     st.config.save().context("保存收藏失败")?;
     Ok(json!({
-        "starred": !was_starred,
+        "starred": now_starred,
         "starredCourses": st.config.starred_courses,
     }))
 }
@@ -661,21 +682,65 @@ fn replay_from_share(share: &Share, label: &str) -> Replay {
     }
 }
 
-fn favorite_replays(st: &mut Bridge) -> Result<Value> {
-    let starred: HashSet<String> = st.config.starred_courses.iter().cloned().collect();
+struct FavoriteGroupData {
+    key: String,
+    course_name: String,
+    term: String,
+    teacher: String,
+    replays: Vec<Replay>,
+}
+
+fn fetch_favorite_groups(backend: &str, starred_list: &[String]) -> Result<Vec<FavoriteGroupData>> {
+    let starred: HashSet<String> = starred_list.iter().cloned().collect();
     if starred.is_empty() {
-        return Ok(json!({ "groups": [] }));
+        return Ok(Vec::new());
     }
-    let backend = st.config.backend_url.clone();
-    let client = ShareClient::new(&backend)?;
-    let shares = client.list("")?;
-    struct FavoriteGroup {
-        course_name: String,
-        term: String,
-        teacher: String,
-        replays: Vec<Replay>,
+    let client = ShareClient::new(backend)?;
+    let mut shares: Vec<Share> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for entry in starred_list {
+        let fetched = if let Some(course_id) = entry.strip_prefix("id:") {
+            let id = course_id.trim();
+            if id.is_empty() {
+                continue;
+            }
+            client.list_course_shares(id, "")?
+        } else {
+            let name = entry.strip_prefix("name:").unwrap_or(entry).trim();
+            if name.is_empty() {
+                continue;
+            }
+            let mut matched = Vec::new();
+            let mut offset = 0usize;
+            for _ in 0..100 {
+                let (page, total) = client.list_page(name, 500, offset)?;
+                let count = page.len();
+                for share in page {
+                    if share.course_name.trim() == name {
+                        matched.push(share);
+                    }
+                }
+                if count < 500 || offset + count >= total {
+                    break;
+                }
+                offset += count;
+            }
+            matched
+        };
+        for share in fetched {
+            let identity = if !share.id.is_empty() {
+                share.id.clone()
+            } else if !share.guid.is_empty() {
+                share.guid.clone()
+            } else {
+                share.m3u8_url.clone()
+            };
+            if seen.insert(identity) {
+                shares.push(share);
+            }
+        }
     }
-    let mut groups: BTreeMap<String, FavoriteGroup> = BTreeMap::new();
+    let mut groups: BTreeMap<String, FavoriteGroupData> = BTreeMap::new();
     for share in shares {
         let course_key = share.course_key();
         let name = share.course_name.trim().to_string();
@@ -687,7 +752,8 @@ fn favorite_replays(st: &mut Bridge) -> Result<Value> {
             continue;
         };
         let replay = replay_from_share(&share, "share");
-        let entry = groups.entry(matched.clone()).or_insert_with(|| FavoriteGroup {
+        let entry = groups.entry(matched.clone()).or_insert_with(|| FavoriteGroupData {
+            key: matched.clone(),
             course_name: share.course_name.clone(),
             term: share.term.clone(),
             teacher: share.teacher.clone(),
@@ -701,12 +767,18 @@ fn favorite_replays(st: &mut Bridge) -> Result<Value> {
         }
         entry.replays.push(replay);
     }
+    Ok(groups.into_values().collect())
+}
+
+fn favorite_groups_value(st: &mut Bridge, groups: Vec<FavoriteGroupData>) -> Value {
+    let starred: HashSet<String> = st.config.starred_courses.iter().cloned().collect();
     let items: Vec<Value> = groups
         .into_iter()
-        .map(|(key, mut group)| {
+        .filter(|group| starred.contains(&group.key) || starred.contains(group.course_name.trim()))
+        .map(|mut group| {
             blackboard::sort_replays(&mut group.replays);
             json!({
-                "key": key,
+                "key": group.key,
                 "courseName": group.course_name,
                 "term": group.term,
                 "teacher": group.teacher,
@@ -714,7 +786,12 @@ fn favorite_replays(st: &mut Bridge) -> Result<Value> {
             })
         })
         .collect();
-    Ok(json!({ "groups": items }))
+    json!({ "groups": items })
+}
+
+fn favorite_replays(st: &mut Bridge) -> Result<Value> {
+    let groups = fetch_favorite_groups(&st.config.backend_url, &st.config.starred_courses)?;
+    Ok(favorite_groups_value(st, groups))
 }
 
 fn share_course(st: &mut Bridge, body: &Value) -> Result<Value> {

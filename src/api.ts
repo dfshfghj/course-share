@@ -400,8 +400,10 @@ function mockResponse(route: string, body: unknown): unknown {
         ],
       };
     case "/star/toggle": {
-      const payload = (body ?? {}) as { key?: string };
-      return { starred: true, starredCourses: [payload.key ?? "id:mock-course-1"] };
+      const payload = (body ?? {}) as { key?: string; starred?: boolean };
+      const key = payload.key ?? "id:mock-course-1";
+      const starred = payload.starred ?? true;
+      return { starred, starredCourses: starred ? [key] : [] };
     }
     case "/auth/login":
       return { kind: "success" };

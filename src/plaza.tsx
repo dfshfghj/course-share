@@ -49,11 +49,11 @@ import {
 } from "./store";
 import {
   C,
-  GhostButton,
   IconButton,
   LoadingLine,
   SecondaryButton,
   SmallButton,
+  StarButton,
 } from "./ui";
 
 function FilterSelect(props: {
@@ -152,10 +152,15 @@ function PlazaCard(props: { course: CourseGroup }) {
             {props.course.course_name}
           </Text>
         </View>
-        <GhostButton
-          label={starred() ? "★" : "☆"}
-          class="h-6 px-1.5"
-          onPress={() => void toggleStar(props.course.key, props.course.course_name)}
+        <StarButton
+          starred={starred}
+          class="h-6 w-6"
+          onPress={() =>
+            void toggleStar(props.course.key, props.course.course_name, {
+              term: props.course.term,
+              teacher: props.course.teacher,
+            })
+          }
         />
       </View>
       <View class="flex-1 gap-1" onPress={open}>
@@ -365,9 +370,15 @@ function PlazaDetail() {
           />
           <If when={group()}>
             {(value) => (
-              <GhostButton
-                label={isStarred(value().key, value().course_name) ? "★" : "☆"}
-                onPress={() => void toggleStar(value().key, value().course_name)}
+              <StarButton
+                starred={() => isStarred(value().key, value().course_name)}
+                onPress={() => {
+                  const course = value();
+                  void toggleStar(course.key, course.course_name, {
+                    term: course.term,
+                    teacher: course.teacher,
+                  });
+                }}
               />
             )}
           </If>
@@ -470,10 +481,15 @@ function PlazaCoursesTable() {
                 if (!course) return <View />;
                 return (
                   <View class="h-full flex-row items-center justify-center">
-                    <GhostButton
-                      label={isStarred(course.key, course.course_name) ? "★" : "☆"}
-                      class="h-6 px-1.5"
-                      onPress={() => void toggleStar(course.key, course.course_name)}
+                    <StarButton
+                      starred={() => isStarred(course.key, course.course_name)}
+                      class="h-6 w-6"
+                      onPress={() =>
+                        void toggleStar(course.key, course.course_name, {
+                          term: course.term,
+                          teacher: course.teacher,
+                        })
+                      }
                     />
                   </View>
                 );

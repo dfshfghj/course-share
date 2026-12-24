@@ -1,5 +1,7 @@
 import { Image, Text, View, type ImageAsset, type JSX } from "nsh";
 import { Button } from "nsh/base";
+import starFilledIcon from "../assets/icons/star-filled.svg";
+import starIcon from "../assets/icons/star.svg";
 import type { ToastMessage } from "./store";
 
 export const C = {
@@ -198,6 +200,31 @@ export function IconButton(props: {
       class={`h-8 w-8 items-center justify-center rounded-md ${bg} ${props.class ?? ""}`}
     >
       <Image src={props.icon} class={props.iconClass ?? defaultIcon} />
+    </Button>
+  );
+}
+
+export function StarButton(props: {
+  starred: () => boolean;
+  onPress: () => void;
+  testID?: string;
+  class?: string;
+}) {
+  return (
+    <Button
+      testID={props.testID}
+      accessibilityLabel={props.starred() ? "取消关注" : "关注课程"}
+      onPress={props.onPress}
+      class={`h-8 w-8 items-center justify-center rounded-md hover:bg-stone-100 active:bg-stone-100 dark:hover:bg-stone-800 dark:active:bg-stone-800 ${props.class ?? ""}`}
+    >
+      <Image
+        src={props.starred() ? starFilledIcon : starIcon}
+        class={
+          props.starred()
+            ? "size-4 tint-amber-500"
+            : "size-4 tint-stone-500 dark:tint-stone-400"
+        }
+      />
     </Button>
   );
 }
